@@ -1,9 +1,7 @@
-use std::printLine;
-
 function main() {
     helloWorld();
 }
 
 function helloWorld() {
-    printLine("Hello World!");
+    print("Hello World!\n");
 }

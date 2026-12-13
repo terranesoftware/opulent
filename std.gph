@@ -1,0 +1,21 @@
+function print(constant message: literal) {
+    constant stdout = 4294967285;
+    constant handle = match GetStdHandle(stdout) {
+        constant handle: * => handle,
+        absent => return
+    };
+    
+    // Only attempts to write once, have to loop it
+    variable written = 0;
+    WriteFile(handle, message.pointer, message.length as unsigned32, &written, absent);
+}
+
+function GetStdHandle(id: unsigned32) -> * | absent;
+
+function WriteFile(
+    file: *,
+    buffer: *,
+    length: unsigned32,
+    written: unsigned32*,
+    overlapped: * | absent,
+) -> signed32;
