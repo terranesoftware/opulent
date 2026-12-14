@@ -106,6 +106,22 @@ fn group(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
+fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
+    let mut content = String::new();
+    while let Some(char) = file.peek() {
+        if !char.is_ascii_digit() {
+            break;
+        }
+
+        content.push(file.next().unwrap());
+    }
+
+    Token::Literal {
+        content,
+        span: Span::default()
+    }
+}
+
 fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     let char = file.next().unwrap();
 
@@ -117,6 +133,22 @@ fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     Token::Punct {
         char,
         spacing,
+        span: Span::default()
+    }
+}
+
+fn string(file: &mut Peekable<Chars<'_>>) -> Token {
+    let mut content = String::from(file.next().unwrap());
+    while let Some(char) = file.next() {
+        content.push(char);
+
+        if char == '"' {
+            break;
+        }
+    }
+
+    Token::Literal {
+        content,
         span: Span::default()
     }
 }
