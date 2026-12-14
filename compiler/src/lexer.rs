@@ -53,6 +53,14 @@ pub(super) fn lex(file: PathBuf) -> Result<Vec<Token>> {
     Ok(tokenize(&mut file))
 }
 
+fn comment(file: &mut Peekable<Chars<'_>>) {
+    while let Some(char) = file.next() {
+        if char == '\n' {
+            break;
+        }
+    }
+}
+
 fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
     let mut content = String::new();
     while let Some(char) = file.peek() {
