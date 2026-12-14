@@ -1,11 +1,13 @@
-use clap::Parser;
+use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
+#[command(about = "the graphite toolchain", bin_name = "graphite", version)]
 struct Graphite {
     #[command(subcommand)]
     command: Command
 }
 
+#[derive(Subcommand)]
 enum Command {
     Build {},
     Check {},
