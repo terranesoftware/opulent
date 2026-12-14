@@ -1,6 +1,6 @@
 mod lexer;
 
-use std::{fs::read_to_string, io::Result, path::PathBuf};
+use std::{io::Result, path::PathBuf};
 
 use clap::{Parser, Subcommand};
 
@@ -27,8 +27,8 @@ fn main() -> Result<()> {
 
     match cli.command {
         Command::Build { path } => {
-            let file = read_to_string(path)?;
-            lex(&file);
+            let tokens = lex(path)?;
+            println!("{:#?}", tokens);
 
             Ok(())
         },

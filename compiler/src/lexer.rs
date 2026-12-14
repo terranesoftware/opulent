@@ -1,9 +1,13 @@
+use std::{fs::read_to_string, io::Result, iter::Peekable, path::PathBuf, str::Chars};
+
+#[derive(Debug)]
 pub(super) enum Delimiter {
     Brace,
     Bracket,
     Parentheses
 }
 
+#[derive(Debug)]
 pub(super) enum Token {
     Group {
         body: Vec<Token>,
@@ -25,19 +29,98 @@ pub(super) enum Token {
     }
 }
 
+#[derive(Debug)]
 pub(super) enum Spacing {
     Alone,
     Joint
 }
 
+#[derive(Debug, Default)]
 pub(super) struct Span {
     end: usize,
     line: usize,
     start: usize
 }
 
-pub(super) fn lex(file: &str) -> Vec<Token> {
-    let tree = Vec::new();
+pub(super) fn lex(file: PathBuf) -> Result<Vec<Token>> {
+    // This is pissing me off 
+    // You should be allowed to write the equivalent of
+    // `let mut file = read_to_string(file)?.chars().peekable();`
+    // in graphite
+    let file = read_to_string(file)?;
+    let mut file = file.chars().peekable();
+    
+    Ok(tokenize(&mut file))
+}
 
+fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
+    let mut content = String::new();
+    while let Some(char) = file.peek() {
+        if !char.is_alphanumeric() {
+            break;
+        }
+
+        content.push(file.next().unwrap());
+    }
+
+    Token::Ident {
+        content,
+        span: Span::default()
+    }
+}
+
+fn group(file: &mut Peekable<Chars<'_>>) -> Token {
+    let open = file.next().unwrap();
+
+    let body = tokenize(file);
+
+    let delimiter = {
+        let close = file.next().unwrap();
+        match open {
+            '{' => if close != '}' {
+                panic!("Open delimiter doesn't match closing");
+            }
+            else {
+                Delimiter::Brace
+            }
+            '[' => if close != ']' {
+                panic!("Open delimiter doesn't match closing");
+            }
+            else {
+                Delimiter::Bracket
+            }
+            '(' => if close != ')' {
+                panic!("Open delimiter doesn't match closing");
+            }
+            else {
+                Delimiter::Parentheses
+            }
+            _ => panic!("Not a delimiter")
+        }
+    };
+
+    Token::Group {
+        body,
+        delimiter,
+        span: Span::default()
+    }
+}
+
+fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
+    let tree = Vec::new();
+    
+    // Recursive body here
+    
     tree
+}
+
+fn whitespace(file: &mut Peekable<Chars<'_>>) {
+    while let Some(char) = file.peek() {
+        if char.is_whitespace() {
+            file.next();
+        }
+        else {
+            break;
+        }
+    }
 }
