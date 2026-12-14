@@ -132,7 +132,6 @@ fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
 
 fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     let char = file.next().unwrap();
-
     let spacing = match file.peek() {
         Some(char) if char.is_ascii_punctuation() => Spacing::Joint,
         _ => Spacing::Alone
@@ -162,10 +161,21 @@ fn string(file: &mut Peekable<Chars<'_>>) -> Token {
 }
 
 fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
-    let tree = Vec::new();
-    
-    // Recursive body here
-    
+    let mut tree = Vec::new();
+    while let Some(char) = file.peek() {
+        match char {
+            '{' | '[' | '(' => tree.push(group(file)),
+            '"' => tree.push(string(file)),
+            // Doesn't check for both /, but doesn't matter for right now
+            '/' => comment(file),
+            '}' | ']' | ')' => break,
+            char if char.is_whitespace() => whitespace(file),
+            char if char.is_alphabetic() => tree.push(ident(file)),
+            char if char.is_ascii_digit() => tree.push(numeric(file)),
+            _ => tree.push(punct(file))
+        }
+    }
+
     tree
 }
 
