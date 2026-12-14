@@ -106,6 +106,21 @@ fn group(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
+fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
+    let char = file.next().unwrap();
+
+    let spacing = match file.peek() {
+        Some(char) if char.is_ascii_punctuation() => Spacing::Joint,
+        _ => Spacing::Alone
+    };
+
+    Token::Punct {
+        char,
+        spacing,
+        span: Span::default()
+    }
+}
+
 fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
     let tree = Vec::new();
     
