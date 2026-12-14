@@ -1,10 +1,11 @@
 mod lexer;
+mod parser;
 
 use std::{io::Result, path::PathBuf};
 
 use clap::{Parser, Subcommand};
 
-use crate::lexer::lex;
+use crate::{lexer::lex, parser::parse};
 
 #[derive(Parser)]
 #[command(about = "the graphite toolchain", bin_name = "graphite", version)]
@@ -28,7 +29,8 @@ fn main() -> Result<()> {
     match cli.command {
         Command::Build { path } => {
             let tokens = lex(path)?;
-            println!("{:#?}", tokens);
+            let constructs = parse(tokens);
+            println!("{:#?}", constructs);
 
             Ok(())
         },
