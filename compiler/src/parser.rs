@@ -1,3 +1,5 @@
+use std::{iter::Peekable, vec::IntoIter};
+
 use crate::lexer::Token;
 
 #[derive(Debug)]
@@ -59,7 +61,21 @@ pub(super) enum Operation {
 }
 
 pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
-    let tree = Vec::new();
+    let mut tokens = tokens.into_iter().peekable();
+    let mut tree = Vec::new();
+    
+    while let Some(token) = tokens.next() {
+        match token {
+            Token::Ident { content, .. } if content == "function" => tree.push(function(&mut tokens)),
+            // Could be refined to be more descriptive
+            // (and will be added to later, since enumerations, modules, and structures are also top-level)
+            _ => panic!("Expected a function")
+        }
+    }
 
     tree
+}
+
+fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+    todo!()
 }
