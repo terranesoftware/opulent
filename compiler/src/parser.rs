@@ -32,7 +32,9 @@ pub(super) enum FunctionUsage {
     Definition {
         body: Vec<Construct>,
         name: String,
-        parameters: Vec<Construct>
+        parameters: Vec<Construct>,
+        // Same thing as above
+        r#return: Option<String>
     }
 }
 
