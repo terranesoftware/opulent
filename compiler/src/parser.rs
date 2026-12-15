@@ -2,21 +2,19 @@ use crate::lexer::Token;
 
 #[derive(Debug)]
 pub(super) enum Construct {
-    // Used for parameters and and eventually structure/enumeration fields
-    Field {
-        declaration: Declaration,
+    Function {
+        body: Vec<Construct>,
         name: String,
-        // Another pissy thing about Rust,
-        // Zero ambiguity here, still forcing you to type r#type
-        r#type: String
+        parameters: Vec<Field>,
+        // See `Field`
+        r#return: Option<Expression>
     },
-    Function(FunctionUsage),
     Variable {
         declaration: String,
         name: String,
-        // Same thing as above
-        r#type: String,
-        value: String
+        // See `Field`
+        r#type: Option<String>,
+        value: Expression
     }
 }
 
@@ -27,15 +25,35 @@ pub(super) enum Declaration {
 }
 
 #[derive(Debug)]
-pub(super) enum FunctionUsage {
-    Call(Vec<String>),
-    Definition {
-        body: Vec<Construct>,
-        name: String,
-        parameters: Vec<Construct>,
-        // Same thing as above
-        r#return: Option<String>
-    }
+pub(super) enum Expression {
+    Binary {
+        // Another thing that's pissy:
+        // Fixed-sized enums
+        // Add a variable-sized enum option (similar to an attribute like Rust has)
+        left: Box<Expression>,
+        right: Box<Expression>,
+        operation: Operation
+    },
+    Call {
+        arguments: Vec<Expression>,
+        name: String
+    },
+    Literal(String)
+}
+
+// Used for parameters and and eventually structure/enumeration fields
+#[derive(Debug)]
+pub(super) struct Field {
+    declaration: Declaration,
+    name: String,
+    // Another pissy thing about Rust,
+    // Zero ambiguity here, still forcing you to type r#type
+    r#type: String
+}
+
+#[derive(Debug)]
+pub(super) enum Operation {
+    Add
 }
 
 pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
