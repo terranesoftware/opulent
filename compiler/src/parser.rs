@@ -9,6 +9,7 @@ pub(super) enum Construct {
         // See `Field`
         r#return: Option<String>
     },
+    Return(Option<Expression>),
     Variable {
         declaration: Declaration,
         name: String,
@@ -38,7 +39,8 @@ pub(super) enum Expression {
         arguments: Vec<Expression>,
         name: String
     },
-    Literal(String)
+    Literal(String),
+    Name(String),
 }
 
 // Used for parameters and and eventually structure/enumeration fields
