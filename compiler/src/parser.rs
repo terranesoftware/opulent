@@ -7,10 +7,10 @@ pub(super) enum Construct {
         name: String,
         parameters: Vec<Field>,
         // See `Field`
-        r#return: Option<Expression>
+        r#return: Option<String>
     },
     Variable {
-        declaration: String,
+        declaration: Declaration,
         name: String,
         // See `Field`
         r#type: Option<String>,
