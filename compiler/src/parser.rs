@@ -60,22 +60,6 @@ pub(super) enum Operation {
     Add
 }
 
-pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
-    let mut tokens = tokens.into_iter().peekable();
-    let mut tree = Vec::new();
-    
-    while tokens.peek().is_some() {
-        match ident(&mut tokens).as_str() {
-            "function" => tree.push(function(&mut tokens)),
-            // Could be refined to be more descriptive
-            // (and will be added to later, since enumerations, modules, and structures are also top-level)
-            _ => panic!("Expected a function")
-        }
-    }
-
-    tree
-}
-
 fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let name = ident(tokens);
     let parameters = parameters(group(Delimiter::Parentheses, tokens));
@@ -108,4 +92,20 @@ fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
 
 fn parameters(tokens: Vec<Token>) -> Vec<Field> {
     todo!()
+}
+
+pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
+    let mut tokens = tokens.into_iter().peekable();
+    let mut tree = Vec::new();
+    
+    while tokens.peek().is_some() {
+        match ident(&mut tokens).as_str() {
+            "function" => tree.push(function(&mut tokens)),
+            // Could be refined to be more descriptive
+            // (and will be added to later, since enumerations, modules, and structures are also top-level)
+            _ => panic!("Expected a function")
+        }
+    }
+
+    tree
 }
