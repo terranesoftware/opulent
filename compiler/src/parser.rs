@@ -1,6 +1,6 @@
 use std::{iter::Peekable, vec::IntoIter};
 
-use crate::lexer::Token;
+use crate::lexer::{Delimiter, Token};
 
 #[derive(Debug)]
 pub(super) enum Construct {
@@ -78,8 +78,25 @@ pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
 
 fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let name = ident(tokens);
+    let parameters = parameters(group(Delimiter::Parentheses, tokens));
 
     todo!()
+}
+
+fn group(
+    expected: Delimiter,
+    tokens: &mut Peekable<IntoIter<Token>>
+) -> Vec<Token> {
+    match tokens.next() {
+        Some(Token::Group { body, delimiter, .. }) => {
+            if delimiter != expected {
+                panic!("Expected {:#?}", expected);
+            }
+            
+            body
+        },
+        _ => panic!("Expected a group")
+    }
 }
 
 fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
@@ -87,4 +104,8 @@ fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
         Some(Token::Ident { content, .. }) => content,
         _ => panic!("Expected an identifier")
     }
+}
+
+fn parameters(tokens: Vec<Token>) -> Vec<Field> {
+    todo!()
 }

@@ -1,6 +1,6 @@
 use std::{fs::read_to_string, io::Result, iter::Peekable, path::PathBuf, str::Chars};
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(super) enum Delimiter {
     Brace,
     Bracket,
