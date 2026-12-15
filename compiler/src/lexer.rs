@@ -46,7 +46,7 @@ pub(super) fn lex(file: PathBuf) -> Result<Vec<Token>> {
     // This is pissing me off 
     // You should be allowed to write the equivalent of
     // `let mut file = read_to_string(file)?.chars().peekable();`
-    // in graphite
+    // in opulent
     let file = read_to_string(file)?;
     let mut file = file.chars().peekable();
     

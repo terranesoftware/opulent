@@ -8,8 +8,8 @@ use clap::{Parser, Subcommand};
 use crate::{lexer::lex, parser::parse};
 
 #[derive(Parser)]
-#[command(about = "the graphite toolchain", bin_name = "graphite", version)]
-struct Graphite {
+#[command(about = "the opulent toolchain", bin_name = "atelier", version)]
+struct Atelier {
     #[command(subcommand)]
     command: Command
 }
@@ -24,7 +24,7 @@ enum Command {
 }
 
 fn main() -> Result<()> {
-    let cli = Graphite::parse();
+    let cli = Atelier::parse();
 
     match cli.command {
         Command::Build { path } => {
