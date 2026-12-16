@@ -69,10 +69,7 @@ fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     
     let name = ident(tokens);
 
-    match tokens.next() {
-        Some(Token::Punct { char: ':', spacing: Spacing::Alone, .. }) => (),
-        _ => panic!("Expected a colon")
-    }
+    punct(':', Spacing::Alone, tokens);
     let r#type = ident(tokens);
 
     Field {
@@ -84,7 +81,18 @@ fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
 
 fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let name = ident(tokens);
+    
     let parameters = parameters(group(Delimiter::Parentheses, tokens));
+    
+    let r#return = match tokens.peek() {
+        Some(Token::Punct { char: '-', .. }) => {
+            punct('-', Spacing::Joint, tokens);
+            punct('>', Spacing::Alone, tokens);
+
+            Some(ident(tokens))
+        },
+        _ => None
+    };
 
     todo!()
 }
@@ -143,4 +151,15 @@ pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
     }
 
     tree
+}
+
+fn punct(
+    expected: char,
+    spacing: Spacing,
+    tokens: &mut Peekable<IntoIter<Token>>
+) {
+    match tokens.next() {
+        Some(Token::Punct { char, spacing: actual, .. }) if char == expected && actual == spacing => (),
+        _ => panic!("Expected {}", expected)
+    }
 }

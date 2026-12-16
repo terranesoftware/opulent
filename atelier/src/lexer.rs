@@ -29,7 +29,7 @@ pub(super) enum Token {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub(super) enum Spacing {
     Alone,
     Joint
