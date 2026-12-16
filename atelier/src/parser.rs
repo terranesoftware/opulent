@@ -60,6 +60,23 @@ pub(super) enum Operation {
     Add
 }
 
+fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
+    let mut tokens = tokens.into_iter().peekable();
+    let mut arguments = Vec::new();
+
+    while tokens.peek().is_some() {
+        arguments.push(expression(&mut tokens));
+
+        match tokens.next() {
+            Some(Token::Punct { char: ',', spacing: Spacing::Alone, .. }) => (),
+            None => (),
+            _ => panic!("Expected a comma")
+        }
+    }
+
+    arguments
+}
+
 fn body(tokens: Vec<Token>) -> Vec<Construct> {
     let mut tokens = tokens.into_iter().peekable();
     let mut body = Vec::new();
@@ -80,7 +97,20 @@ fn body(tokens: Vec<Token>) -> Vec<Construct> {
 }
 
 fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
-    todo!()
+    let left = operand(tokens);
+
+    match tokens.peek() {
+        Some(Token::Punct { char: '+', .. }) => {
+            punct('+', Spacing::Alone, tokens);
+
+            Expression::Binary {
+                left: Box::new(left),
+                right: Box::new(expression(tokens)),
+                operation: Operation::Add
+            }
+        },
+        _ => left
+    }
 }
 
 fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
@@ -147,6 +177,20 @@ fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
     match tokens.next() {
         Some(Token::Ident { content, .. }) => content,
         _ => panic!("Expected an identifier")
+    }
+}
+
+fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
+    match tokens.next() {
+        Some(Token::Ident { content: name, .. }) => match tokens.peek() {
+            Some(Token::Group { delimiter: Delimiter::Parentheses, .. }) => Expression::Call {
+                arguments: arguments(group(Delimiter::Parentheses, tokens)),
+                name 
+            },
+            _ => Expression::Name(name)
+        },
+        Some(Token::Literal { content, .. }) => Expression::Literal(content),
+        _ => panic!("Expected an operand")
     }
 }
 
