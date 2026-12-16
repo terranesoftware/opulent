@@ -1,6 +1,6 @@
 use std::{iter::Peekable, vec::IntoIter};
 
-use crate::lexer::{Delimiter, Token};
+use crate::lexer::{Delimiter, Spacing, Token};
 
 #[derive(Debug)]
 pub(super) enum Construct {
@@ -61,7 +61,25 @@ pub(super) enum Operation {
 }
 
 fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
-    todo!()
+    let declaration = match ident(tokens).as_str() {
+        "constant" => Declaration::Constant,
+        "variable" => Declaration::Variable,
+        _ => panic!("Expected declaration")
+    };
+    
+    let name = ident(tokens);
+
+    match tokens.next() {
+        Some(Token::Punct { char: ':', spacing: Spacing::Alone, .. }) => (),
+        _ => panic!("Expected a colon")
+    }
+    let r#type = ident(tokens);
+
+    Field {
+        declaration,
+        name,
+        r#type
+    }
 }
 
 fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
@@ -102,7 +120,7 @@ fn parameters(tokens: Vec<Token>) -> Vec<Field> {
         parameters.push(field(&mut tokens));
 
         match tokens.next() {
-            Some(Token::Punct { char: ',', .. }) => (),
+            Some(Token::Punct { char: ',', spacing: Spacing::Alone, .. }) => (),
             None => (),
             _ => panic!("Expected a comma")
         }
