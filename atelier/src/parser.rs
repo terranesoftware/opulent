@@ -60,6 +60,25 @@ pub(super) enum Operation {
     Add
 }
 
+fn body(tokens: Vec<Token>) -> Vec<Construct> {
+    let mut tokens = tokens.into_iter().peekable();
+    let mut body = Vec::new();
+
+    while tokens.peek().is_some() {
+        let statement = match ident(&mut tokens).as_str() {
+            "constant" => variable(Declaration::Constant, &mut tokens),
+            "return" => r#return(&mut tokens),
+            "variable" => variable(Declaration::Variable, &mut tokens),
+            _ => panic!("Expected a statement")
+        };
+        body.push(statement);
+
+        punct(';', Spacing::Alone, &mut tokens);
+    }
+
+    body
+}
+
 fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     let declaration = match ident(tokens).as_str() {
         "constant" => Declaration::Constant,
@@ -94,7 +113,14 @@ fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
         _ => None
     };
 
-    todo!()
+    let body = body(group(Delimiter::Brace, tokens));
+
+    Construct::Function {
+        body,
+        name,
+        parameters,
+        r#return
+    }
 }
 
 fn group(
@@ -162,4 +188,15 @@ fn punct(
         Some(Token::Punct { char, spacing: actual, .. }) if char == expected && actual == spacing => (),
         _ => panic!("Expected {}", expected)
     }
+}
+
+fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+    todo!()
+}
+
+fn variable(
+    declaration: Declaration,
+    tokens: &mut Peekable<IntoIter<Token>>
+) -> Construct {
+    todo!()
 }
