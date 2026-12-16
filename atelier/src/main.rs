@@ -1,3 +1,4 @@
+mod generator;
 mod lexer;
 mod parser;
 
@@ -5,7 +6,7 @@ use std::{io::Result, path::PathBuf};
 
 use clap::{Parser, Subcommand};
 
-use crate::{lexer::lex, parser::parse};
+use crate::{generator::generate, lexer::lex, parser::parse};
 
 #[derive(Parser)]
 #[command(about = "the opulent toolchain", bin_name = "atelier", version)]
@@ -30,7 +31,7 @@ fn main() -> Result<()> {
         Command::Build { path } => {
             let tokens = lex(path)?;
             let constructs = parse(tokens);
-            println!("{:#?}", constructs);
+            generate();
 
             Ok(())
         },
