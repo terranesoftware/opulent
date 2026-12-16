@@ -60,6 +60,10 @@ pub(super) enum Operation {
     Add
 }
 
+fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
+    todo!()
+}
+
 fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let name = ident(tokens);
     let parameters = parameters(group(Delimiter::Parentheses, tokens));
@@ -91,7 +95,20 @@ fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
 }
 
 fn parameters(tokens: Vec<Token>) -> Vec<Field> {
-    todo!()
+    let mut tokens = tokens.into_iter().peekable();
+    let mut parameters = Vec::new();
+
+    while tokens.peek().is_some() {
+        parameters.push(field(&mut tokens));
+
+        match tokens.next() {
+            Some(Token::Punct { char: ',', .. }) => (),
+            None => (),
+            _ => panic!("Expected a comma")
+        }
+    }
+
+    parameters
 }
 
 pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
