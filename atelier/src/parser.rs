@@ -79,6 +79,10 @@ fn body(tokens: Vec<Token>) -> Vec<Construct> {
     body
 }
 
+fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
+    todo!()
+}
+
 fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     let declaration = match ident(tokens).as_str() {
         "constant" => Declaration::Constant,
@@ -198,5 +202,25 @@ fn variable(
     declaration: Declaration,
     tokens: &mut Peekable<IntoIter<Token>>
 ) -> Construct {
-    todo!()
+    let name = ident(tokens);
+
+    let r#type = match tokens.peek() {
+        Some(Token::Punct { char: ':', .. }) => {
+            punct(':', Spacing::Alone, tokens);
+
+            Some(ident(tokens))
+        },
+        _ => None
+    };
+
+    punct('=', Spacing::Alone, tokens);
+
+    let value = expression(tokens);
+
+    Construct::Variable {
+        declaration,
+        name,
+        r#type,
+        value
+    }
 }
