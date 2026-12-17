@@ -1,4 +1,6 @@
-use inkwell::context::Context;
+use std::{path::Path, process::Command};
+
+use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
 pub(super) fn generate() {
     let context = Context::create();
@@ -28,6 +30,27 @@ pub(super) fn generate() {
     let sum = builder.build_int_add(a, b, "").unwrap();
     builder.build_return(Some(&sum)).unwrap();
 
+    Target::initialize_x86(&InitializationConfig::default());
+
+    let triple = TargetMachine::normalize_triple(&TargetTriple::create("x86_64-windows-msvc"));
+    let target = Target::from_triple(&triple).unwrap();
+
+    let machine = target.create_target_machine(&triple, "", "", OptimizationLevel::Default, RelocMode::Default, CodeModel::Default).unwrap();
+
+    module.set_triple(&triple);
+    module.set_data_layout(&machine.get_target_data().get_data_layout());
+
     module.verify().unwrap();
     println!("{}", module.print_to_string().to_string());
+
+    machine.write_to_file(&module, FileType::Object, Path::new("main.obj")).unwrap();
+
+    let status = Command::new("lld-link").args([
+        "main.obj",
+        "/entry:main",
+        "/nodefaultlib",
+        "/out:main.exe",
+        "/subsystem:console"
+    ]).status().unwrap();
+    assert!(status.success(), "Linking failed");
 }
