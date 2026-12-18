@@ -1,66 +1,8 @@
 use std::{iter::Peekable, vec::IntoIter};
 
-use crate::lexer::{Delimiter, Spacing, Token};
+use crate::{lexer::{Delimiter, Spacing, Token}, parser::{Construct, Declaration, Expression, Field, Operation}};
 
-#[derive(Debug)]
-pub(super) enum Construct {
-    Function {
-        body: Vec<Construct>,
-        name: String,
-        parameters: Vec<Field>,
-        // See `Field`
-        r#return: Option<String>
-    },
-    Return(Option<Expression>),
-    Variable {
-        declaration: Declaration,
-        name: String,
-        // See `Field`
-        r#type: Option<String>,
-        value: Expression
-    }
-}
-
-#[derive(Debug)]
-pub(super) enum Declaration {
-    Constant,
-    Variable
-}
-
-#[derive(Debug)]
-pub(super) enum Expression {
-    Binary {
-        // Another thing that's pissy:
-        // Fixed-sized enums
-        // Add a variable-sized enum option (similar to an attribute like Rust has)
-        left: Box<Expression>,
-        right: Box<Expression>,
-        operation: Operation
-    },
-    Call {
-        arguments: Vec<Expression>,
-        name: String
-    },
-    Literal(String),
-    Name(String),
-}
-
-// Used for parameters and and eventually structure/enumeration fields
-#[derive(Debug)]
-pub(super) struct Field {
-    declaration: Declaration,
-    name: String,
-    // Another pissy thing about Rust,
-    // Zero ambiguity here, still forcing you to type r#type
-    pub(super) r#type: String
-}
-
-#[derive(Debug)]
-pub(super) enum Operation {
-    Add
-}
-
-fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
+pub(super) fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
     let mut tokens = tokens.into_iter().peekable();
     let mut arguments = Vec::new();
 
@@ -77,7 +19,7 @@ fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
     arguments
 }
 
-fn body(tokens: Vec<Token>) -> Vec<Construct> {
+pub(super) fn body(tokens: Vec<Token>) -> Vec<Construct> {
     let mut tokens = tokens.into_iter().peekable();
     let mut body = Vec::new();
 
@@ -96,7 +38,7 @@ fn body(tokens: Vec<Token>) -> Vec<Construct> {
     body
 }
 
-fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
+pub(super) fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     let left = operand(tokens);
 
     match tokens.peek() {
@@ -113,7 +55,7 @@ fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     }
 }
 
-fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
+pub(super) fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     let declaration = match ident(tokens).as_str() {
         "constant" => Declaration::Constant,
         "variable" => Declaration::Variable,
@@ -132,7 +74,7 @@ fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     }
 }
 
-fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+pub(super) fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let name = ident(tokens);
     
     let parameters = parameters(group(Delimiter::Parentheses, tokens));
@@ -157,7 +99,7 @@ fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     }
 }
 
-fn group(
+pub(super) fn group(
     expected: Delimiter,
     tokens: &mut Peekable<IntoIter<Token>>
 ) -> Vec<Token> {
@@ -173,14 +115,14 @@ fn group(
     }
 }
 
-fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
+pub(super) fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
     match tokens.next() {
         Some(Token::Ident { content, .. }) => content,
         _ => panic!("Expected an identifier")
     }
 }
 
-fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
+pub(super) fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     match tokens.next() {
         Some(Token::Ident { content: name, .. }) => match tokens.peek() {
             Some(Token::Group { delimiter: Delimiter::Parentheses, .. }) => Expression::Call {
@@ -194,7 +136,7 @@ fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     }
 }
 
-fn parameters(tokens: Vec<Token>) -> Vec<Field> {
+pub(super) fn parameters(tokens: Vec<Token>) -> Vec<Field> {
     let mut tokens = tokens.into_iter().peekable();
     let mut parameters = Vec::new();
 
@@ -211,23 +153,7 @@ fn parameters(tokens: Vec<Token>) -> Vec<Field> {
     parameters
 }
 
-pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
-    let mut tokens = tokens.into_iter().peekable();
-    let mut tree = Vec::new();
-    
-    while tokens.peek().is_some() {
-        match ident(&mut tokens).as_str() {
-            "function" => tree.push(function(&mut tokens)),
-            // Could be refined to be more descriptive
-            // (and will be added to later, since enumerations, modules, and structures are also top-level)
-            _ => panic!("Expected a function")
-        }
-    }
-
-    tree
-}
-
-fn punct(
+pub(super) fn punct(
     expected: char,
     spacing: Spacing,
     tokens: &mut Peekable<IntoIter<Token>>
@@ -238,7 +164,7 @@ fn punct(
     }
 }
 
-fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+pub(super) fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     let value = match tokens.peek() {
         Some(Token::Punct { char: ';', .. }) => None,
         _ => Some(expression(tokens))
@@ -247,7 +173,7 @@ fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     Construct::Return(value)
 }
 
-fn variable(
+pub(super) fn variable(
     declaration: Declaration,
     tokens: &mut Peekable<IntoIter<Token>>
 ) -> Construct {
