@@ -1,31 +1,10 @@
+mod helpers;
+
 use std::{path::Path, process::Command};
 
-use inkwell::{OptimizationLevel, context::Context, module::Module, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}, types::{BasicMetadataTypeEnum, BasicType, BasicTypeEnum}};
+use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
-use crate::parser::Construct;
-
-// Function Declaration
-fn fd<'ctx>(
-    constructs: &Vec<Construct>,
-    context: &'ctx Context,
-    module: &Module<'ctx>
-) {
-    for construct in constructs {
-        match construct {
-            Construct::Function { name, parameters, r#return, .. } => {
-                let param_types: Vec<BasicMetadataTypeEnum<'_>> = parameters.iter().map(|parameter| r#type(context, &parameter.r#type).into()).collect();
-                let ty = match r#return {
-                    Some(name) => r#type(context, name).fn_type(&param_types, false),
-                    None => context.void_type().fn_type(&param_types, false)
-                };
-                
-                module.add_function(name, ty, None);
-            },
-            // The parser should've handled this
-            _ => unreachable!()
-        }
-    }
-}
+use crate::{generator::helpers::fd, parser::Construct};
 
 pub(super) fn generate(constructs: Vec<Construct>) {
     let context = Context::create();
@@ -76,14 +55,4 @@ pub(super) fn generate(constructs: Vec<Construct>) {
         "/subsystem:console"
     ]).status().unwrap();
     assert!(status.success(), "Linking failed");
-}
-
-fn r#type<'ctx>(
-    context: &'ctx Context,
-    name: &str
-) -> BasicTypeEnum<'ctx> {
-    match name {
-        "signed32" => context.i32_type().into(),
-        _ => panic!("Not a type")
-    }
 }
