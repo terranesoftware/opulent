@@ -52,7 +52,7 @@ pub(super) struct Field {
     name: String,
     // Another pissy thing about Rust,
     // Zero ambiguity here, still forcing you to type r#type
-    r#type: String
+    pub(super) r#type: String
 }
 
 #[derive(Debug)]

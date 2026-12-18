@@ -31,7 +31,7 @@ fn main() -> Result<()> {
         Command::Build { path } => {
             let tokens = lex(path)?;
             let constructs = parse(tokens);
-            generate();
+            generate(constructs);
 
             Ok(())
         },

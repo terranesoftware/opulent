@@ -1,20 +1,43 @@
 use std::{path::Path, process::Command};
 
-use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
+use inkwell::{OptimizationLevel, context::Context, module::Module, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}, types::{BasicMetadataTypeEnum, BasicType, BasicTypeEnum}};
 
-pub(super) fn generate() {
+use crate::parser::Construct;
+
+// Function Declaration
+fn fd<'ctx>(
+    constructs: &Vec<Construct>,
+    context: &'ctx Context,
+    module: &Module<'ctx>
+) {
+    for construct in constructs {
+        match construct {
+            Construct::Function { name, parameters, r#return, .. } => {
+                let param_types: Vec<BasicMetadataTypeEnum<'_>> = parameters.iter().map(|parameter| r#type(context, &parameter.r#type).into()).collect();
+                let ty = match r#return {
+                    Some(name) => r#type(context, name).fn_type(&param_types, false),
+                    None => context.void_type().fn_type(&param_types, false)
+                };
+                
+                module.add_function(name, ty, None);
+            },
+            // The parser should've handled this
+            _ => unreachable!()
+        }
+    }
+}
+
+pub(super) fn generate(constructs: Vec<Construct>) {
     let context = Context::create();
     
     let builder = context.create_builder();
     let module = context.create_module("helloworld");
-    
+
+    fd(&constructs, &context, &module);
+
+    let add = module.get_function("add").unwrap();
     let i32 = context.i32_type();
-    
-    let add = module.add_function("add", i32.fn_type(&[
-        i32.into(),
-        i32.into()
-    ], false), None);
-    let main = module.add_function("main", i32.fn_type(&[], false), None);
+    let main = module.get_function("main").unwrap();
     
     let block = context.append_basic_block(main, "");
     builder.position_at_end(block);
@@ -53,4 +76,14 @@ pub(super) fn generate() {
         "/subsystem:console"
     ]).status().unwrap();
     assert!(status.success(), "Linking failed");
+}
+
+fn r#type<'ctx>(
+    context: &'ctx Context,
+    name: &str
+) -> BasicTypeEnum<'ctx> {
+    match name {
+        "signed32" => context.i32_type().into(),
+        _ => panic!("Not a type")
+    }
 }
