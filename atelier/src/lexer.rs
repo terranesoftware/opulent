@@ -12,20 +12,20 @@ pub(super) enum Token {
     Group {
         body: Vec<Token>,
         delimiter: Delimiter,
-        span: Span
+        // span: Span
     },
     Ident {
         content: String,
-        span: Span
+        // span: Span
     },
     Literal {
         content: String,
-        span: Span
+        // span: Span
     },
     Punct {
         char: char,
         spacing: Spacing,
-        span: Span
+        // span: Span
     }
 }
 
@@ -35,12 +35,12 @@ pub(super) enum Spacing {
     Joint
 }
 
-#[derive(Debug, Default)]
+/* #[derive(Debug, Default)]
 pub(super) struct Span {
     end: usize,
     line: usize,
     start: usize
-}
+} */
 
 pub(super) fn lex(file: PathBuf) -> Result<Vec<Token>> {
     // This is pissing me off 
@@ -73,7 +73,7 @@ fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
 
     Token::Ident {
         content,
-        span: Span::default()
+        // span: Span::default()
     }
 }
 
@@ -110,7 +110,7 @@ fn group(file: &mut Peekable<Chars<'_>>) -> Token {
     Token::Group {
         body,
         delimiter,
-        span: Span::default()
+        // span: Span::default()
     }
 }
 
@@ -126,7 +126,7 @@ fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
 
     Token::Literal {
         content,
-        span: Span::default()
+        // span: Span::default()
     }
 }
 
@@ -140,7 +140,7 @@ fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     Token::Punct {
         char,
         spacing,
-        span: Span::default()
+        // span: Span::default()
     }
 }
 
@@ -156,7 +156,7 @@ fn string(file: &mut Peekable<Chars<'_>>) -> Token {
 
     Token::Literal {
         content,
-        span: Span::default()
+        // span: Span::default()
     }
 }
 
