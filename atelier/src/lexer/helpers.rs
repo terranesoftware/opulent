@@ -1,59 +1,8 @@
-use std::{fs::read_to_string, io::Result, iter::Peekable, path::PathBuf, str::Chars};
+use std::{iter::Peekable, str::Chars};
 
-#[derive(Debug, PartialEq)]
-pub(super) enum Delimiter {
-    Brace,
-    Bracket,
-    Parentheses
-}
+use crate::lexer::{Delimiter, Spacing, Token};
 
-#[derive(Debug)]
-pub(super) enum Token {
-    Group {
-        body: Vec<Token>,
-        delimiter: Delimiter,
-        // span: Span
-    },
-    Ident {
-        content: String,
-        // span: Span
-    },
-    Literal {
-        content: String,
-        // span: Span
-    },
-    Punct {
-        char: char,
-        spacing: Spacing,
-        // span: Span
-    }
-}
-
-#[derive(Debug, PartialEq)]
-pub(super) enum Spacing {
-    Alone,
-    Joint
-}
-
-/* #[derive(Debug, Default)]
-pub(super) struct Span {
-    end: usize,
-    line: usize,
-    start: usize
-} */
-
-pub(super) fn lex(file: PathBuf) -> Result<Vec<Token>> {
-    // This is pissing me off 
-    // You should be allowed to write the equivalent of
-    // `let mut file = read_to_string(file)?.chars().peekable();`
-    // in opulent
-    let file = read_to_string(file)?;
-    let mut file = file.chars().peekable();
-    
-    Ok(tokenize(&mut file))
-}
-
-fn comment(file: &mut Peekable<Chars<'_>>) {
+pub(super) fn comment(file: &mut Peekable<Chars<'_>>) {
     while let Some(char) = file.next() {
         if char == '\n' {
             break;
@@ -61,7 +10,7 @@ fn comment(file: &mut Peekable<Chars<'_>>) {
     }
 }
 
-fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
+pub(super) fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
     let mut content = String::new();
     while let Some(char) = file.peek() {
         if !char.is_alphanumeric() {
@@ -77,7 +26,7 @@ fn ident(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
-fn group(file: &mut Peekable<Chars<'_>>) -> Token {
+pub(super) fn group(file: &mut Peekable<Chars<'_>>) -> Token {
     let open = file.next().unwrap();
 
     let body = tokenize(file);
@@ -114,7 +63,7 @@ fn group(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
-fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
+pub(super) fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
     let mut content = String::new();
     while let Some(char) = file.peek() {
         if !char.is_ascii_digit() {
@@ -130,7 +79,7 @@ fn numeric(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
-fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
+pub(super) fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     let char = file.next().unwrap();
     let spacing = match file.peek() {
         Some(char) if char.is_ascii_punctuation() => Spacing::Joint,
@@ -144,7 +93,7 @@ fn punct(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
-fn string(file: &mut Peekable<Chars<'_>>) -> Token {
+pub(super) fn string(file: &mut Peekable<Chars<'_>>) -> Token {
     let mut content = String::from(file.next().unwrap());
     while let Some(char) = file.next() {
         content.push(char);
@@ -160,7 +109,7 @@ fn string(file: &mut Peekable<Chars<'_>>) -> Token {
     }
 }
 
-fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
+pub(super) fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
     let mut tree = Vec::new();
     while let Some(char) = file.peek() {
         match char {
@@ -179,7 +128,7 @@ fn tokenize(file: &mut Peekable<Chars<'_>>) -> Vec<Token> {
     tree
 }
 
-fn whitespace(file: &mut Peekable<Chars<'_>>) {
+pub(super) fn whitespace(file: &mut Peekable<Chars<'_>>) {
     while let Some(char) = file.peek() {
         if char.is_whitespace() {
             file.next();
