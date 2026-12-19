@@ -3,7 +3,7 @@ mod helpers;
 mod lexer;
 mod parser;
 
-use std::{io::Result, path::PathBuf, process::Command};
+use std::{io::Result, path::PathBuf, process::{Command, exit}};
 
 use clap::{Parser, Subcommand};
 
@@ -37,9 +37,9 @@ fn main() -> Result<()> {
         AtelierCommand::Check {  } => todo!(),
         AtelierCommand::Run { path } => {
             build(path)?;
-            Command::new("target/main").status()?;
-
-            Ok(())
+            
+            let status = Command::new("target/main").status()?;
+            exit(status.code().unwrap_or(1));
         }
     }
 }
