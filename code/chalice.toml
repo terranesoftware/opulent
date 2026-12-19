@@ -1,2 +1,5 @@
 name = "helloworld"
 version = "0.1.0"
+
+[dependencies]
+library = "0.1.0"
