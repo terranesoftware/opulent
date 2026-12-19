@@ -1,6 +1,6 @@
 mod helpers;
 
-use std::{path::Path, process::Command};
+use std::{env::set_current_dir, fs::create_dir_all, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
@@ -28,6 +28,9 @@ pub(super) fn generate(constructs: Vec<Construct>) {
     module.verify().unwrap();
     println!("{}", module.print_to_string().to_string());
 
+    create_dir_all("target").unwrap();
+    set_current_dir("target").unwrap();
+    
     machine.write_to_file(&module, FileType::Object, Path::new("main.obj")).unwrap();
 
     let status = Command::new("lld-link").args([
