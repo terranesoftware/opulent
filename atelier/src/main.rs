@@ -62,7 +62,7 @@ fn main() -> Result<()> {
                 // could get it to fit more in with "chalice", but main would have to adjust then too
                 File::create("source/root.op")?;
             }
-            write("chalice.toml", format!("name = \"{}\"\nversion = \"0.1.0\"", name))?;
+            write("chalice.toml", format!("name = \"{}\"\nversion = \"0.1.0\"\n\n[dependencies]\n", name))?;
 
             Ok(())
         },
