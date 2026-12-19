@@ -1,0 +1,6 @@
+export function add(
+    constant a: signed32,
+    constant b: signed32
+) -> signed32 {
+    return a + b;
+}
