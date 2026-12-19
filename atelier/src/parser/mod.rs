@@ -49,7 +49,7 @@ pub(super) enum Expression {
 #[derive(Debug)]
 pub(super) struct Field {
     declaration: Declaration,
-    name: String,
+    pub(super) name: String,
     // Another pissy thing about Rust,
     // Zero ambiguity here, still forcing you to type r#type
     pub(super) r#type: String
