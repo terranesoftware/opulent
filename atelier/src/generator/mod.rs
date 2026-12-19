@@ -1,6 +1,6 @@
 mod helpers;
 
-use std::{env::set_current_dir, fs::{create_dir_all, read_to_string}, path::Path, process::Command};
+use std::{fs::{create_dir_all, read_to_string}, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 use toml::{Table, from_str};
@@ -33,15 +33,13 @@ pub(super) fn generate(constructs: Vec<Construct>) {
     println!("{}", module.print_to_string().to_string());
 
     create_dir_all("target").unwrap();
-    set_current_dir("target").unwrap();
-    
-    machine.write_to_file(&module, FileType::Object, Path::new("main.obj")).unwrap();
+    machine.write_to_file(&module, FileType::Object, Path::new("target/main.obj")).unwrap();
 
     let status = Command::new("lld-link").args([
-        "main.obj",
+        "target/main.obj",
         "/entry:main",
         "/nodefaultlib",
-        "/out:main.exe",
+        "/out:target/main.exe",
         "/subsystem:console"
     ]).status().unwrap();
     assert!(status.success(), "Linking failed");

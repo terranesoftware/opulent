@@ -1,46 +1,45 @@
 mod generator;
+mod helpers;
 mod lexer;
 mod parser;
 
-use std::{env::set_current_dir, io::Result, path::{Path, PathBuf}};
+use std::{io::Result, path::PathBuf, process::Command};
 
 use clap::{Parser, Subcommand};
 
-use crate::{generator::generate, lexer::lex, parser::parse};
+use crate::{generator::generate, helpers::build, lexer::lex, parser::parse};
 
 #[derive(Parser)]
 #[command(about = "the opulent toolchain", bin_name = "atelier", version)]
 struct Atelier {
     #[command(subcommand)]
-    command: Command
+    command: AtelierCommand
 }
 
 #[derive(Subcommand)]
-enum Command {
+enum AtelierCommand {
     Build {
         #[arg(long, short)]
         path: Option<PathBuf>
     },
     Check {},
-    Run {}
+    Run {
+        #[arg(long, short)]
+        path: Option<PathBuf>
+    }
 }
 
 fn main() -> Result<()> {
     let cli = Atelier::parse();
 
     match cli.command {
-        Command::Build { path } => {
-            if let Some(path) = path {
-                set_current_dir(path)?;
-            }
-
-            let tokens = lex(Path::new("source/main.op").to_path_buf())?;
-            let constructs = parse(tokens);
-            generate(constructs);
+        AtelierCommand::Build { path } => build(path),
+        AtelierCommand::Check {  } => todo!(),
+        AtelierCommand::Run { path } => {
+            build(path)?;
+            Command::new("target/main").status()?;
 
             Ok(())
-        },
-        Command::Check {  } => todo!(),
-        Command::Run {  } => todo!()
+        }
     }
 }
