@@ -3,9 +3,9 @@ mod helpers;
 mod lexer;
 mod parser;
 
-use std::{io::Result, path::PathBuf, process::{Command, exit}};
+use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, io::Result, path::PathBuf, process::{Command, exit}};
 
-use clap::{Parser, Subcommand};
+use clap::{ArgGroup, Parser, Subcommand};
 
 use crate::{generator::generate, helpers::build, lexer::lex, parser::parse};
 
@@ -23,6 +23,16 @@ enum AtelierCommand {
         path: Option<PathBuf>
     },
     Check {},
+    #[command(group(ArgGroup::new("kind").args(["binary", "library"]).required(true)))]
+    New {
+        #[arg(long, short)]
+        binary: bool,
+
+        #[arg(long, short)]
+        library: bool,
+        
+        name: Option<String>,
+    },
     Run {
         #[arg(long, short)]
         path: Option<PathBuf>
@@ -35,6 +45,27 @@ fn main() -> Result<()> {
     match cli.command {
         AtelierCommand::Build { path } => build(path),
         AtelierCommand::Check {  } => todo!(),
+        AtelierCommand::New { binary, library, name } => {
+            if let Some(name) = name {
+                create_dir(&name)?;
+                set_current_dir(name)?;
+            }
+
+            let path = current_dir()?;
+            let name = path.file_name().unwrap().to_str().unwrap();
+            create_dir("source")?;
+            if binary {
+                write("source/main.op", "function main() {\n    \n}")?;
+            }
+            else if library {
+                // I don't know if I like "root" as a name,
+                // could get it to fit more in with "chalice", but main would have to adjust then too
+                File::create("source/root.op")?;
+            }
+            write("chalice.toml", format!("name = \"{}\"\nversion = \"0.1.0\"", name))?;
+
+            Ok(())
+        },
         AtelierCommand::Run { path } => {
             build(path)?;
             
