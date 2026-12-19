@@ -2,7 +2,7 @@ mod generator;
 mod lexer;
 mod parser;
 
-use std::{io::Result, path::PathBuf};
+use std::{env::set_current_dir, io::Result, path::{Path, PathBuf}};
 
 use clap::{Parser, Subcommand};
 
@@ -18,7 +18,8 @@ struct Atelier {
 #[derive(Subcommand)]
 enum Command {
     Build {
-        path: PathBuf
+        #[arg(long, short)]
+        path: Option<PathBuf>
     },
     Check {},
     Run {}
@@ -29,7 +30,11 @@ fn main() -> Result<()> {
 
     match cli.command {
         Command::Build { path } => {
-            let tokens = lex(path)?;
+            if let Some(path) = path {
+                set_current_dir(path)?;
+            }
+
+            let tokens = lex(Path::new("source/main.op").to_path_buf())?;
             let constructs = parse(tokens);
             generate(constructs);
 
