@@ -1,9 +1,12 @@
+mod error;
+use error::Error;
+
 mod generator;
 mod helpers;
 mod lexer;
 mod parser;
 
-use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, io::Result, path::PathBuf, process::{Command, exit}};
+use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, path::PathBuf, process::{Command, exit}};
 
 use clap::{ArgGroup, Parser, Subcommand};
 
@@ -39,7 +42,7 @@ enum AtelierCommand {
     }
 }
 
-fn main() -> Result<()> {
+fn main() -> Result<(), Error> {
     let cli = Atelier::parse();
 
     match cli.command {
