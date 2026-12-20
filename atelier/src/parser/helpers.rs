@@ -122,6 +122,18 @@ pub(super) fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
     }
 }
 
+pub(super) fn import(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+    let mut path = vec![ident(tokens)];
+    while let Some(Token::Punct { char: ':', .. }) = tokens.peek() {
+        punct(':', Spacing::Joint, tokens);
+        punct(':', Spacing::Alone, tokens);
+        path.push(ident(tokens));
+    }
+    punct(';', Spacing::Alone, tokens);
+
+    Construct::Import(path)
+}
+
 pub(super) fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     match tokens.next() {
         Some(Token::Ident { content: name, .. }) => match tokens.peek() {
