@@ -1,5 +1,6 @@
 use std::io;
 
+#[allow(dead_code)]
 #[derive(Debug)]
 pub(super) enum Error {
     Io(io::Error),
