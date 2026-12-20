@@ -6,6 +6,7 @@ use crate::{lexer::Token, parser::helpers::{function, ident, import}};
 pub(super) enum Construct {
     Function {
         body: Vec<Construct>,
+        export: bool,
         name: String,
         parameters: Vec<Field>,
         // See `Field`
@@ -67,7 +68,11 @@ pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
     
     while tokens.peek().is_some() {
         match ident(&mut tokens).as_str() {
-            "function" => tree.push(function(&mut tokens)),
+            "export" => match ident(&mut tokens).as_str() {
+                "function" => tree.push(function(true, &mut tokens)),
+                _ => panic!("Expected a function")
+            },
+            "function" => tree.push(function(false, &mut tokens)),
             "import" => tree.push(import(&mut tokens)),
             // Could be refined to be more descriptive
             // (and will be added to later, since enumerations, modules, and structures are also top-level)

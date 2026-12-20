@@ -74,7 +74,10 @@ pub(super) fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     }
 }
 
-pub(super) fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+pub(super) fn function(
+    export: bool,
+    tokens: &mut Peekable<IntoIter<Token>>
+) -> Construct {
     let name = ident(tokens);
     
     let parameters = parameters(group(Delimiter::Parentheses, tokens));
@@ -93,6 +96,7 @@ pub(super) fn function(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
 
     Construct::Function {
         body,
+        export,
         name,
         parameters,
         r#return
