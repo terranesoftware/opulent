@@ -1,20 +1,19 @@
 mod helpers;
 
-use std::{fs::{create_dir_all, read_to_string}, path::Path, process::Command};
+use std::{fs::create_dir_all, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
-use toml::{Table, from_str};
 
 use crate::{generator::helpers::{fb, fd}, parser::Construct};
 
-pub(super) fn generate(constructs: Vec<Construct>) {
+pub(super) fn generate(
+    constructs: Vec<Construct>,
+    name: &str
+) {
     let context = Context::create();
     
     let builder = context.create_builder();
-
-    let chalice = read_to_string("chalice.toml").unwrap();
-    let table = from_str::<Table>(&chalice).unwrap();
-    let module = context.create_module(table["name"].as_str().unwrap());
+    let module = context.create_module(name);
 
     fd(&constructs, &context, &module);
     fb(builder, &constructs, &context, &module);
