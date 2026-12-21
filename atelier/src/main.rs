@@ -17,6 +17,14 @@ use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, pa
 
 use clap::{ArgGroup, Parser, Subcommand};
 
+const TARGETS: [&str; 5] = [
+    "aarch64-linux",
+    "aarch64-macos",
+    "aarch64-windows",
+    "x86_64-linux",
+    "x86_64-windows"
+];
+
 #[derive(Parser)]
 #[command(about = "the opulent toolchain", bin_name = "atelier", version)]
 struct Atelier {
@@ -28,7 +36,10 @@ struct Atelier {
 enum AtelierCommand {
     Build {
         #[arg(long, short)]
-        path: Option<PathBuf>
+        path: Option<PathBuf>,
+
+        #[arg(long, short, value_parser = TARGETS)]
+        target: String
     },
     Check {},
     #[command(group(ArgGroup::new("kind").args(["binary", "library"]).required(true)))]
@@ -43,7 +54,10 @@ enum AtelierCommand {
     },
     Run {
         #[arg(long, short)]
-        path: Option<PathBuf>
+        path: Option<PathBuf>,
+
+        #[arg(long, short, value_parser = TARGETS)]
+        target: String
     }
 }
 
@@ -51,7 +65,7 @@ fn main() -> Result<(), Error> {
     let cli = Atelier::parse();
 
     match cli.command {
-        AtelierCommand::Build { path } => build(path),
+        AtelierCommand::Build { path, target } => build(path, target.as_str()),
         AtelierCommand::Check {  } => todo!(),
         AtelierCommand::New { binary, library, name } => {
             if let Some(name) = name {
@@ -74,8 +88,8 @@ fn main() -> Result<(), Error> {
 
             Ok(())
         },
-        AtelierCommand::Run { path } => {
-            build(path)?;
+        AtelierCommand::Run { path, target } => {
+            build(path, target.as_str())?;
             
             let status = Command::new("target/main").status()?;
             exit(status.code().unwrap_or(1));

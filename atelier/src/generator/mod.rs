@@ -1,14 +1,16 @@
 mod helpers;
+use helpers::{fb, fd};
 
 use std::{fs::create_dir_all, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
-use crate::{generator::helpers::{fb, fd}, parser::Construct};
+use crate::parser::Construct;
 
 pub(super) fn generate(
     constructs: Vec<Construct>,
-    name: &str
+    name: &str,
+    target: &str
 ) {
     let context = Context::create();
     
@@ -18,12 +20,17 @@ pub(super) fn generate(
     fd(&constructs, &context, &module);
     fb(builder, &constructs, &context, &module);
 
-    Target::initialize_x86(&InitializationConfig::default());
+    let (architecture, os) = target.split_once('-').unwrap();
 
-    let triple = TargetMachine::normalize_triple(&TargetTriple::create("x86_64-windows-msvc"));
-    let target = Target::from_triple(&triple).unwrap();
+    let config = InitializationConfig::default();
+    match architecture {
+        "aarch64" => Target::initialize_aarch64(&config),
+        "x86_64" => Target::initialize_x86(&config),
+        _ => unreachable!()
+    }
 
-    let machine = target.create_target_machine(&triple, "", "", OptimizationLevel::Default, RelocMode::Default, CodeModel::Default).unwrap();
+    let triple = TargetMachine::normalize_triple(&TargetTriple::create(&target));
+    let machine = Target::from_triple(&triple).unwrap().create_target_machine(&triple, "", "", OptimizationLevel::Default, RelocMode::Default, CodeModel::Default).unwrap();
 
     module.set_triple(&triple);
     module.set_data_layout(&machine.get_target_data().get_data_layout());
@@ -34,12 +41,17 @@ pub(super) fn generate(
     create_dir_all("target").unwrap();
     machine.write_to_file(&module, FileType::Object, Path::new("target/main.obj")).unwrap();
 
-    let status = Command::new("lld-link").args([
-        "target/main.obj",
-        "/entry:main",
-        "/nodefaultlib",
-        "/out:target/main.exe",
-        "/subsystem:console"
-    ]).status().unwrap();
+    let status = match os {
+        "linux" => todo!("Linking for linux"),
+        "macos" => todo!("Linking for macos"),
+        "windows" => Command::new("lld-link").args([
+            "target/main.obj",
+            "/entry:main",
+            "/nodefaultlib",
+            "/out:target/main.exe",
+            "/subsystem:console"
+        ]).status().unwrap(),
+        _ => unreachable!()
+    };
     assert!(status.success(), "Linking failed");
 }

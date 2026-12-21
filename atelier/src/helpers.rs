@@ -4,7 +4,10 @@ use toml::{Table, from_str};
 
 use crate::{Error, generate, lex, parse};
 
-pub(super) fn build(path: Option<PathBuf>) -> Result<(), Error> {
+pub(super) fn build(
+    path: Option<PathBuf>,
+    target: &str
+) -> Result<(), Error> {
     if let Some(path) = path {
         set_current_dir(path)?;
     }
@@ -17,12 +20,12 @@ pub(super) fn build(path: Option<PathBuf>) -> Result<(), Error> {
     for (_, value) in dependencies {
         // Temporary
         let path = value.as_table().unwrap().get("path").unwrap().as_str().unwrap();
-        build(Some(PathBuf::from(path)))?;
+        build(Some(PathBuf::from(path)), target)?;
     }
     
     let tokens = lex(Path::new("source/main.op").to_path_buf())?;
     let constructs = parse(Path::new("source"), tokens)?;
-    generate(constructs, name);
+    generate(constructs, name, target);
 
     Ok(())
 }
