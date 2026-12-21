@@ -2,15 +2,20 @@ mod error;
 use error::Error;
 
 mod generator;
+use generator::generate;
+
 mod helpers;
+use helpers::build;
+
 mod lexer;
+use lexer::lex;
+
 mod parser;
+use parser::parse;
 
 use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, path::PathBuf, process::{Command, exit}};
 
 use clap::{ArgGroup, Parser, Subcommand};
-
-use crate::{generator::generate, helpers::build, lexer::lex, parser::parse};
 
 #[derive(Parser)]
 #[command(about = "the opulent toolchain", bin_name = "atelier", version)]
