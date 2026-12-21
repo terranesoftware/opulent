@@ -2,4 +2,4 @@ name = "helloworld"
 version = "0.1.0"
 
 [dependencies]
-library = { path = "../library", version = "0.1.0" }
+# library = { path = "../library", version = "0.1.0" }
