@@ -84,9 +84,7 @@ pub(super) fn parse(
             "function" => tree.push(function(false, &mut tokens)),
             "import" => tree.push(import(&mut tokens)),
             "module" => tree.push(module(directory, &mut tokens)?),
-            // Could be refined to be more descriptive
-            // (and will be added to later, since enumerations, modules, and structures are also top-level)
-            _ => panic!("Expected a function")
+            _ => panic!("Expected a function, import, or module")
         }
     }
 
