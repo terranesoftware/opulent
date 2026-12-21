@@ -138,6 +138,13 @@ pub(super) fn import(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     Construct::Import(path)
 }
 
+pub(super) fn module(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+    let name = ident(tokens);
+    punct(';', Spacing::Alone, tokens);
+
+    Construct::Module(name)
+}
+
 pub(super) fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
     match tokens.next() {
         Some(Token::Ident { content: name, .. }) => match tokens.peek() {
