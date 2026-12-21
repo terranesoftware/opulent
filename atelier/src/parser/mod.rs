@@ -1,6 +1,8 @@
 mod helpers;
 
-use crate::{lexer::Token, parser::helpers::{function, ident, import, module}};
+use std::path::Path;
+
+use crate::{Error, lexer::Token, parser::helpers::{function, ident, import, module}};
 
 #[derive(Debug)]
 pub(super) enum Construct {
@@ -13,7 +15,10 @@ pub(super) enum Construct {
         r#return: Option<String>
     },
     Import(Vec<String>),
-    Module(String),
+    Module {
+        body: Vec<Construct>,
+        name: String
+    },
     Return(Option<Expression>),
     Variable {
         declaration: Declaration,
@@ -63,7 +68,10 @@ pub(super) enum Operation {
     Add
 }
 
-pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
+pub(super) fn parse(
+    directory: &Path,
+    tokens: Vec<Token>
+) -> Result<Vec<Construct>, Error> {
     let mut tokens = tokens.into_iter().peekable();
     let mut tree = Vec::new();
     
@@ -75,12 +83,12 @@ pub(super) fn parse(tokens: Vec<Token>) -> Vec<Construct> {
             },
             "function" => tree.push(function(false, &mut tokens)),
             "import" => tree.push(import(&mut tokens)),
-            "module" => tree.push(module(&mut tokens)),
+            "module" => tree.push(module(directory, &mut tokens)?),
             // Could be refined to be more descriptive
             // (and will be added to later, since enumerations, modules, and structures are also top-level)
             _ => panic!("Expected a function")
         }
     }
 
-    tree
+    Ok(tree)
 }

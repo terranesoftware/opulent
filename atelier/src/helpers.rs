@@ -21,7 +21,7 @@ pub(super) fn build(path: Option<PathBuf>) -> Result<(), Error> {
     }
     
     let tokens = lex(Path::new("source/main.op").to_path_buf())?;
-    let constructs = parse(tokens);
+    let constructs = parse(Path::new("source"), tokens)?;
     generate(constructs, name);
 
     Ok(())

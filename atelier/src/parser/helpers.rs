@@ -1,6 +1,6 @@
-use std::{iter::Peekable, vec::IntoIter};
+use std::{iter::Peekable, path::Path, vec::IntoIter};
 
-use crate::{lexer::{Delimiter, Spacing, Token}, parser::{Construct, Declaration, Expression, Field, Operation}};
+use crate::{Error, lex, lexer::{Delimiter, Spacing, Token}, parser::{Construct, Declaration, Expression, Field, Operation, parse}};
 
 pub(super) fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
     let mut tokens = tokens.into_iter().peekable();
@@ -138,11 +138,33 @@ pub(super) fn import(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     Construct::Import(path)
 }
 
-pub(super) fn module(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+pub(super) fn module(
+    directory: &Path,
+    tokens: &mut Peekable<IntoIter<Token>>
+) -> Result<Construct, Error> {
     let name = ident(tokens);
     punct(';', Spacing::Alone, tokens);
 
-    Construct::Module(name)
+    let file = directory.join(format!("{}.op", name));
+    let folder = directory.join(&name);
+    if file.is_file() && folder.is_dir() {
+        panic!("Module {} has both {}.op and {}/", name, name, name);
+    }
+
+    let path = if file.is_file() {
+        file
+    }
+    else {
+        folder.join("root.op")
+    };
+    
+    let tokens = lex(path)?;
+    let body = parse(&folder, tokens)?;
+
+    Ok(Construct::Module {
+        body,
+        name
+    })
 }
 
 pub(super) fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
