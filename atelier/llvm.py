@@ -1,3 +1,4 @@
+import shutil
 import tarfile
 from hashlib import file_digest
 from pathlib import Path, PurePosixPath
@@ -8,16 +9,17 @@ VERSION = "23.1.8"
 URL = f"https://github.com/llvm/llvm-project/releases/download/llvmorg-{VERSION}/LLVM-{VERSION}-Linux-X64.tar.xz"
 
 # Create
-Path("llvm").mkdir(exist_ok=True)
+directory = Path("llvm")
+if directory.exists():
+    shutil.rmtree(directory)
+
+directory.mkdir()
 
 # Download
+print("Downloading...")
+
 fp = Path(f"llvm/LLVM-{VERSION}-Linux-X64.tar.xz") # File Path
-if not fp.exists():
-    print("Downloading...")
-    
-    urlretrieve(URL, fp)
-else:
-    print("File already exists, skipping...")
+urlretrieve(URL, fp)
 
 # Verify
 print("Verifying...")
@@ -30,10 +32,16 @@ if checksum != CHECKSUM:
 print("Extracting...")
 
 with tarfile.open(fp, "r|xz") as archive:
-    members = (
-        entry.replace(name=entry.name.removeprefix(f"LLVM-{VERSION}-Linux-X64"))
+    entries = (
+        entry.replace(name=entry.name.removeprefix(f"LLVM-{VERSION}-Linux-X64/"))
         for entry in archive
+    )
+    members = (
+        entry for entry in entries
         if PurePosixPath(entry.name).match("bin/llvm-config")
+        or PurePosixPath(entry.name).full_match("include/llvm*/**")
+        or PurePosixPath(entry.name).match("lib/libLLVM*.a")
+        or PurePosixPath(entry.name).match("lib/libPolly*.a")
     )
     
     archive.extractall(fp.parent, members)
