@@ -1,5 +1,3 @@
-use std::io::Result;
-
 use clap::{Parser, Subcommand};
 
 #[derive(Parser)]
@@ -11,13 +9,16 @@ struct Atelier {
 
 #[derive(Subcommand)]
 enum AtelierCommand {
-    
+    Install {
+        #[arg(long, short)]
+        version: Option<String>
+    }
 }
 
-fn main() -> Result<()> {
+fn main() {
     let cli = Atelier::parse();
 
     match cli.command {
-        
+        AtelierCommand::Install { version } => ()
     }
 }
