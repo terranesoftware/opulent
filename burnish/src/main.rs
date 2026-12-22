@@ -26,14 +26,14 @@ const TARGETS: [&str; 5] = [
 ];
 
 #[derive(Parser)]
-#[command(about = "the opulent toolchain", bin_name = "atelier", version)]
-struct Atelier {
+#[command(about = "opulent's chalice manager", bin_name = "burnish", version)]
+struct Burnish {
     #[command(subcommand)]
-    command: AtelierCommand
+    command: BurnishCommand
 }
 
 #[derive(Subcommand)]
-enum AtelierCommand {
+enum BurnishCommand {
     Build {
         #[arg(long, short)]
         path: Option<PathBuf>,
@@ -62,12 +62,12 @@ enum AtelierCommand {
 }
 
 fn main() -> Result<(), Error> {
-    let cli = Atelier::parse();
+    let cli = Burnish::parse();
 
     match cli.command {
-        AtelierCommand::Build { path, target } => build(path, target.as_str()),
-        AtelierCommand::Check {  } => todo!(),
-        AtelierCommand::New { binary, library, name } => {
+        BurnishCommand::Build { path, target } => build(path, target.as_str()),
+        BurnishCommand::Check {  } => todo!(),
+        BurnishCommand::New { binary, library, name } => {
             if let Some(name) = name {
                 create_dir(&name)?;
                 set_current_dir(name)?;
@@ -88,7 +88,7 @@ fn main() -> Result<(), Error> {
 
             Ok(())
         },
-        AtelierCommand::Run { path, target } => {
+        BurnishCommand::Run { path, target } => {
             build(path, target.as_str())?;
             
             let status = Command::new("target/main").status()?;
