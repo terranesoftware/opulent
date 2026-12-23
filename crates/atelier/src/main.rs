@@ -14,6 +14,9 @@ struct Atelier {
 enum AtelierCommand {
     Install {
         #[arg(long, short)]
+        default: bool,
+        
+        #[arg(long, short)]
         version: Option<String>
     }
 }
@@ -22,7 +25,7 @@ fn main() {
     let cli = Atelier::parse();
 
     match cli.command {
-        AtelierCommand::Install { version } => {
+        AtelierCommand::Install { default, version } => {
             let version = match version {
                 Some(version) => version,
                 None => {
@@ -41,16 +44,42 @@ fn main() {
                 }
             };
 
+            let toolchain = format!("{}/.opulent/toolchains/{}/burnish", var("HOME").unwrap(), version);
             let status = Command::new("curl")
                 .args([
                     &format!("https://github.com/terranesoftware/opulent/releases/download/burnish-{}/x86_64-linux", version),
+                    "--create-dirs",
                     "-fsSL",
                     "-o",
-                    &format!("{}/.opulent/binaries/burnish", var("HOME").unwrap())
+                    &toolchain
                 ])
                 .status()
                 .unwrap();
-            assert!(status.success())
+            assert!(status.success());
+
+            let status = Command::new("chmod")
+                .args([
+                    "+x",
+                    &toolchain
+                ])
+                .status()
+                .unwrap();
+            assert!(status.success());
+
+            if default {
+                #[cfg(unix)]
+                {
+                    use std::{fs::rename, os::unix::fs::symlink, path::PathBuf};
+
+                    let link = PathBuf::from(format!("{}/.opulent/binaries/burnish", var("HOME").unwrap()));
+                    let temporary = link.with_extension(".tmp");
+                    symlink(toolchain, &temporary).unwrap();
+                    rename(temporary, link).unwrap();
+                }
+
+                #[cfg(windows)]
+                todo!()
+            }
         }
     }
 }
