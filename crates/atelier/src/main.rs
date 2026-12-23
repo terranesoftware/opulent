@@ -1,10 +1,18 @@
-use std::{env::var, process::Command};
+use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, path::PathBuf, process::{Command, exit}};
 
-use clap::{Parser, Subcommand};
-use toml::{Table, from_str};
+use burnish::{Error, build};
+use clap::{ArgGroup, Parser, Subcommand};
+
+const TARGETS: [&str; 5] = [
+    "aarch64-linux",
+    "aarch64-macos",
+    "aarch64-windows",
+    "x86_64-linux",
+    "x86_64-windows"
+];
 
 #[derive(Parser)]
-#[command(about = "opulent's toolchain manager", bin_name = "atelier", version)]
+#[command(about = "the opulent toolchain", bin_name = "atelier", version)]
 struct Atelier {
     #[command(subcommand)]
     command: AtelierCommand
@@ -12,21 +20,71 @@ struct Atelier {
 
 #[derive(Subcommand)]
 enum AtelierCommand {
-    Install {
+    Build {
         #[arg(long, short)]
-        default: bool,
+        path: Option<PathBuf>,
+        
+        #[arg(long, short, value_parser = TARGETS)]
+        target: String
+    },
+    Check {},
+    #[command(group(ArgGroup::new("kind").args(["binary", "library"]).required(true)))]
+    New {
+        #[arg(long, short)]
+        binary: bool,
         
         #[arg(long, short)]
-        version: Option<String>
-    }
+        library: bool,
+        
+        name: Option<String>,
+    },
+    Run {
+        #[arg(long, short)]
+        path: Option<PathBuf>,
+        
+        #[arg(long, short, value_parser = TARGETS)]
+        target: String
+    },
+    Upgrade {}
 }
 
-fn main() {
+fn main() -> Result<(), Error> {
     let cli = Atelier::parse();
 
     match cli.command {
-        AtelierCommand::Install { default, version } => {
-            let version = match version {
+        AtelierCommand::Build { path, target } => build(path, target.as_str()),
+        AtelierCommand::Check {  } => todo!(),
+        AtelierCommand::New { binary, library, name } => {
+            if let Some(name) = name {
+                create_dir(&name)?;
+                set_current_dir(name)?;
+            }
+            
+            let path = current_dir()?;
+            let name = path.file_name().unwrap().to_str().unwrap();
+            create_dir("source")?;
+            if binary {
+                write("source/main.op", "function main() {\n    \n}")?;
+            }
+            else if library {
+                // I don't know if I like "root" as a name,
+                // could get it to fit more in with "chalice", but main would have to adjust then too
+                File::create("source/root.op")?;
+            }
+            write("chalice.toml", format!("name = \"{}\"\nversion = \"0.1.0\"\n\n[dependencies]\n", name))?;
+            
+            Ok(())
+        },
+        AtelierCommand::Run { path, target } => {
+            build(path, target.as_str())?;
+            
+            let status = Command::new("target/main").status()?;
+            exit(status.code().unwrap_or(1));
+        },
+        AtelierCommand::Upgrade { } => {
+            todo!()
+            
+            /* let version = match version {
                 Some(version) => version,
                 None => {
                     let output = Command::new("curl")
@@ -79,7 +137,7 @@ fn main() {
 
                 #[cfg(windows)]
                 todo!()
-            }
+            } */
         }
     }
 }

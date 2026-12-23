@@ -4,7 +4,7 @@ use toml::{Table, from_str};
 
 use crate::{Error, generate, lex, parse};
 
-pub(super) fn build(
+pub fn build(
     path: Option<PathBuf>,
     target: &str
 ) -> Result<(), Error> {
