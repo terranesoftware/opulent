@@ -1,15 +1,12 @@
 set -eu
 
-VERSION=$(curl "https://raw.githubusercontent.com/terranesoftware/opulent/main/versions.toml" -fsSL | awk -F '"' '/^atelier = / {print $2}')
-
-mkdir "$HOME/.opulent/binaries" "$HOME/.opulent/toolchains" -p
-curl "https://github.com/terranesoftware/opulent/releases/download/atelier-$VERSION/x86_64-linux" -fsSL -o "$HOME/.opulent/binaries/atelier"
-chmod +x "$HOME/.opulent/binaries/atelier"
+curl "https://github.com/terranesoftware/opulent/releases/latest/download/x86_64-linux" --create-dirs -fsSL -o "$HOME/.opulent/atelier"
+chmod +x "$HOME/.opulent/atelier"
 
 cat > "$HOME/.opulent/env" << EOF
 case ":$PATH:" in
-    *":$HOME/.opulent/binaries:"*) ;;
-    *) export PATH="$HOME/.opulent/binaries:$PATH" ;;
+    *":$HOME/.opulent:"*) ;;
+    *) export PATH="$HOME/.opulent:$PATH" ;;
 esac
 EOF
 
