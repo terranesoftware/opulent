@@ -1,6 +1,6 @@
 use std::{collections::{HashMap, hash_map::Entry}, mem::take};
 
-use crate::parser::Construct;
+use crate::parser::{Construct, Expression};
 
 pub(super) fn flatten(
     chalice: &str,
@@ -43,9 +43,35 @@ pub(super) fn flatten(
     }
 }
 
+fn expression(
+    scope: &HashMap<String, String>,
+    this: &mut Expression
+) {
+    match this {
+        Expression::Binary { left, right, .. } => {
+            expression(scope, left);
+            expression(scope, right);
+        },
+        Expression::Call { arguments, name } => {
+            let symbol = scope.get(name.as_str()).unwrap_or_else(|| panic!("{} is not in scope", name)).clone();
+            *name = symbol;
+            
+            for argument in arguments {
+                expression(scope, argument);
+            }
+        },
+        _ => ()
+    }
+}
+
 fn rewrite(
     body: &mut Vec<Construct>,
     scope: &HashMap<String, String>
 ) {
-    todo!()
+    for construct in body {
+        match construct {
+            Construct::Return(Some(value)) | Construct::Variable { value, .. } => expression(scope, value),
+            _ => ()
+        }
+    }
 }
