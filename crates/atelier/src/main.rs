@@ -1,6 +1,6 @@
 use std::{env::{current_dir, set_current_dir}, fs::{File, create_dir, write}, path::PathBuf, process::{Command, exit}};
 
-use burnish::{Error, build};
+use burnish::{Error, burnish};
 use clap::{ArgGroup, Parser, Subcommand};
 
 const TARGETS: [&str; 5] = [
@@ -52,7 +52,7 @@ fn main() -> Result<(), Error> {
     let cli = Atelier::parse();
 
     match cli.command {
-        AtelierCommand::Build { path, target } => build(path, target.as_str()),
+        AtelierCommand::Build { path, target } => burnish(path, target.as_str()),
         AtelierCommand::Check {  } => todo!(),
         AtelierCommand::New { binary, library, name } => {
             if let Some(name) = name {
@@ -76,7 +76,7 @@ fn main() -> Result<(), Error> {
             Ok(())
         },
         AtelierCommand::Run { path, target } => {
-            build(path, target.as_str())?;
+            burnish(path, target.as_str())?;
             
             let status = Command::new("target/main").status()?;
             exit(status.code().unwrap_or(1));
