@@ -1,17 +1,15 @@
 mod helpers;
 use helpers::flatten;
 
-use std::collections::HashMap;
-
 use crate::parser::Construct;
 
 pub(super) fn resolve(
     constructs: Vec<Construct>,
-    name: &str
+    chalice: &str
 ) -> Vec<Construct> {
+    // When `bump` is added, need a pre-pass to recursively reconstruct the "true" import path
     let mut functions = Vec::new();
-    let mut imports = HashMap::new();
-    flatten(constructs, &mut functions, &mut imports, name);
+    flatten(chalice, constructs, &mut functions, chalice);
 
     functions
 }

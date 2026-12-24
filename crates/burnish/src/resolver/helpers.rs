@@ -1,27 +1,51 @@
-use std::collections::HashMap;
+use std::{collections::{HashMap, hash_map::Entry}, mem::take};
 
 use crate::parser::Construct;
 
 pub(super) fn flatten(
-    constructs: Vec<Construct>,
+    chalice: &str,
+    mut constructs: Vec<Construct>,
     functions: &mut Vec<Construct>,
-    imports: &mut HashMap<String, HashMap<String, String>>,
     prefix: &str
 ) {
-    for construct in constructs {
-        match construct {
-            Construct::Function { body, export, name, parameters, r#return } => functions.push(Construct::Function {
-                body,
-                export,
-                name: format!("{}::{}", prefix, name),
-                parameters,
-                r#return
-            }),
-            Construct::Import(path) => {
-                imports.entry(prefix.to_string()).or_default().insert(path.last().unwrap().clone(), path.join("::"));
+    let mut scope = HashMap::new();
+    
+    for construct in &mut constructs {
+        let (name, symbol) = match construct {
+            Construct::Function { name, .. } => {
+                let relative = name.clone();
+                let absolute = format!("{}::{}", prefix, name);
+
+                *name = absolute.clone();
+                
+                (relative, absolute)
             },
-            Construct::Module { body, name } => flatten(body, functions, imports, &format!("{}::{}", prefix, name)),
+            Construct::Import(path) => (path.last().unwrap().clone(), format!("{}::{}", chalice, path.join("::"))),
+            _ => continue
+        };
+
+        match scope.entry(name) {
+            Entry::Occupied(entry) => panic!("{} is declared or imported twice in {}", entry.key(), prefix),
+            Entry::Vacant(entry) => _ = entry.insert(symbol)
+        }
+    }
+
+    for mut construct in constructs {
+        match &mut construct {
+            Construct::Function { body, .. } => {
+                rewrite(body, &scope);
+                
+                functions.push(construct);
+            },
+            Construct::Module { body, name } => flatten(chalice, take(body), functions, &format!("{}::{}", prefix, name)),
             _ => ()
         }
     }
+}
+
+fn rewrite(
+    body: &mut Vec<Construct>,
+    scope: &HashMap<String, String>
+) {
+    todo!()
 }
