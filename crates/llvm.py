@@ -47,6 +47,7 @@ run([
     f"-DCMAKE_INSTALL_PREFIX={directory.resolve()}",
     "-DCMAKE_INSTALL_RPATH=$ORIGIN/..",
     "-DLLVM_DISTRIBUTION_COMPONENTS=lld;LLVM;llvm-config;llvm-headers",
+    "-DLLVM_ENABLE_LIBXML2=OFF",
     "-DLLVM_ENABLE_PROJECTS=lld",
     "-DLLVM_LINK_LLVM_DYLIB=ON",
     "-DLLVM_TARGETS_TO_BUILD=AArch64;X86",
