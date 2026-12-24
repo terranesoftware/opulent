@@ -1,7 +1,7 @@
 mod helpers;
 use helpers::{fb, fd};
 
-use std::{fs::create_dir_all, path::Path, process::Command};
+use std::{env::current_exe, fs::create_dir_all, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
@@ -43,7 +43,7 @@ pub(super) fn generate(
 
     let main = format!("{}::main", name);
     
-    let mut command = Command::new("lld");
+    let mut command = Command::new(current_exe().unwrap().with_file_name("lld"));
     let status = match os {
         "linux" => command.args([
             "-flavor", "gnu",
