@@ -12,6 +12,9 @@ use lexer::lex;
 mod parser;
 use parser::parse;
 
+mod resolver;
+use resolver::resolve;
+
 use toml::{Table, from_str};
 
 pub fn burnish(
@@ -34,8 +37,9 @@ pub fn burnish(
     }
     
     let tokens = lex(Path::new("source/main.op").to_path_buf())?;
-    let constructs = parse(Path::new("source"), tokens)?;
-    generate(constructs, name, target);
+    let unresolved = parse(Path::new("source"), tokens)?;
+    let resolved = resolve(unresolved, name);
+    generate(resolved, name, target);
 
     Ok(())
 }
