@@ -1,6 +1,8 @@
 mod helpers;
 use helpers::flatten;
 
+use std::collections::HashMap;
+
 use crate::parser::Construct;
 
 pub(super) fn resolve(
@@ -8,7 +10,8 @@ pub(super) fn resolve(
     name: &str
 ) -> Vec<Construct> {
     let mut functions = Vec::new();
-    flatten(constructs, &mut functions, name);
+    let mut imports = HashMap::new();
+    flatten(constructs, &mut functions, &mut imports, name);
 
     functions
 }
