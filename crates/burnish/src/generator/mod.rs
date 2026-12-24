@@ -41,22 +41,26 @@ pub(super) fn generate(
     create_dir_all("target").unwrap();
     machine.write_to_file(&module, FileType::Object, Path::new("target/main.obj")).unwrap();
 
-    let status = Command::new("lld").args(match os {
-        "linux" => [
+    let main = format!("{}::main", name);
+    
+    let mut command = Command::new("lld");
+    let status = match os {
+        "linux" => command.args([
             "-flavor", "gnu",
             "target/main.obj",
-            "-e", "main",
+            "-e", main.as_str(),
             "-o", "target/main"
-        ].iter(),
+        ]),
         "macos" => todo!("Linking for macos"),
-        "windows" => [
+        "windows" => command.args([
+            "-flavor", "link",
             "target/main.obj",
-            "/entry:main",
+            &format!("/entry:{}", main),
             "/nodefaultlib",
             "/out:target/main.exe",
             "/subsystem:console"
-        ].iter(),
+        ]),
         _ => unreachable!()
-    }).status().unwrap();
+    }.status().unwrap();
     assert!(status.success(), "Linking failed");
 }
