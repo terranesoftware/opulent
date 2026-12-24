@@ -127,15 +127,17 @@ pub(super) fn ident(tokens: &mut Peekable<IntoIter<Token>>) -> String {
 }
 
 pub(super) fn import(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
-    let mut path = vec![ident(tokens)];
-    while let Some(Token::Punct { char: ':', .. }) = tokens.peek() {
-        punct(':', Spacing::Joint, tokens);
-        punct(':', Spacing::Alone, tokens);
-        path.push(ident(tokens));
-    }
+    let path = path(tokens);
     punct(';', Spacing::Alone, tokens);
 
     Construct::Import(path)
+}
+
+fn literal(tokens: &mut Peekable<IntoIter<Token>>) -> String {
+    match tokens.next() {
+        Some(Token::Literal { content }) => content,
+        _ => panic!("Expected a literal")
+    }
 }
 
 pub(super) fn module(
@@ -168,16 +170,19 @@ pub(super) fn module(
 }
 
 pub(super) fn operand(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
-    match tokens.next() {
-        Some(Token::Ident { content: name, .. }) => match tokens.peek() {
-            Some(Token::Group { delimiter: Delimiter::Parentheses, .. }) => Expression::Call {
-                arguments: arguments(group(Delimiter::Parentheses, tokens)),
-                name 
-            },
-            _ => Expression::Name(name)
+    match tokens.peek() {
+        Some(Token::Ident { .. }) => {
+            let name = path(tokens).join("::");
+
+            match tokens.peek() {
+                Some(Token::Group { delimiter: Delimiter::Parentheses, .. }) => Expression::Call {
+                    arguments: arguments(group(Delimiter::Parentheses, tokens)),
+                    name
+                },
+                _ => Expression::Name(name)
+            }
         },
-        Some(Token::Literal { content, .. }) => Expression::Literal(content),
-        _ => panic!("Expected an operand")
+        _ => Expression::Literal(literal(tokens))
     }
 }
 
@@ -196,6 +201,17 @@ pub(super) fn parameters(tokens: Vec<Token>) -> Vec<Field> {
     }
 
     parameters
+}
+
+pub(super) fn path(tokens: &mut Peekable<IntoIter<Token>>) -> Vec<String> {
+    let mut path = vec![ident(tokens)];
+    while let Some(Token::Punct { char: ':', .. }) = tokens.peek() {
+        punct(':', Spacing::Joint, tokens);
+        punct(':', Spacing::Alone, tokens);
+        path.push(ident(tokens));
+    }
+
+    path
 }
 
 pub(super) fn punct(
