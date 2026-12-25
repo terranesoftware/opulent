@@ -5,7 +5,7 @@ use std::{env::current_exe, fs::create_dir_all, path::Path, process::Command};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
-use crate::parser::Construct;
+use crate::{generator::helpers::link, parser::Construct};
 
 pub(super) fn generate(
     constructs: Vec<Construct>,
@@ -41,26 +41,5 @@ pub(super) fn generate(
     create_dir_all("target").unwrap();
     machine.write_to_file(&module, FileType::Object, Path::new("target/main.obj")).unwrap();
 
-    let main = format!("{}::main", name);
-    
-    let mut command = Command::new(current_exe().unwrap().with_file_name("lld"));
-    let status = match os {
-        "linux" => command.args([
-            "-flavor", "gnu",
-            "target/main.obj",
-            "-e", main.as_str(),
-            "-o", "target/main"
-        ]),
-        "macos" => todo!("Linking for macos"),
-        "windows" => command.args([
-            "-flavor", "link",
-            "target/main.obj",
-            &format!("/entry:{}", main),
-            "/nodefaultlib",
-            "/out:target/main.exe",
-            "/subsystem:console"
-        ]),
-        _ => unreachable!()
-    }.status().unwrap();
-    assert!(status.success(), "Linking failed");
+    link(name, os);
 }
