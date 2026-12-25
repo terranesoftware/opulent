@@ -1,10 +1,7 @@
 module add;
-import add::add;
-
-// Absolute path would look like `import this::add::add;`
 
 function main() -> signed32 {
-    constant result: signed32 = add(5, 6);
+    constant result: signed32 = code::add::add(5, 6);
 
     return result;
 }
