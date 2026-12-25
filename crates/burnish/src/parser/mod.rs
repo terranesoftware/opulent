@@ -6,6 +6,7 @@ use crate::{Error, lexer::Token, parser::helpers::{function, ident, import, modu
 
 #[derive(Debug)]
 pub(super) enum Construct {
+    Expression(Expression),
     Function {
         body: Vec<Construct>,
         export: bool,

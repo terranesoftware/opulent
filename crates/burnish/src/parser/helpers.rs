@@ -24,11 +24,14 @@ pub(super) fn body(tokens: Vec<Token>) -> Vec<Construct> {
     let mut body = Vec::new();
 
     while tokens.peek().is_some() {
-        let statement = match ident(&mut tokens).as_str() {
-            "constant" => variable(Declaration::Constant, &mut tokens),
-            "return" => r#return(&mut tokens),
-            "variable" => variable(Declaration::Variable, &mut tokens),
-            _ => panic!("Expected a statement")
+        let statement = match tokens.peek() {
+            Some(Token::Ident { content, .. }) => match content.as_str() {
+                "constant" => variable(Declaration::Constant, &mut tokens),
+                "return" => r#return(&mut tokens),
+                "variable" => variable(Declaration::Variable, &mut tokens),
+                _ => Construct::Expression(expression(&mut tokens)) 
+            },
+            _ => Construct::Expression(expression(&mut tokens))
         };
         body.push(statement);
 
@@ -226,6 +229,7 @@ pub(super) fn punct(
 }
 
 pub(super) fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
+    tokens.next();
     let value = match tokens.peek() {
         Some(Token::Punct { char: ';', .. }) => None,
         _ => Some(expression(tokens))
@@ -238,6 +242,7 @@ pub(super) fn variable(
     declaration: Declaration,
     tokens: &mut Peekable<IntoIter<Token>>
 ) -> Construct {
+    tokens.next();
     let name = ident(tokens);
 
     let r#type = match tokens.peek() {
