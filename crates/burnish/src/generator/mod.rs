@@ -1,7 +1,7 @@
 mod helpers;
 use helpers::{fb, fd};
 
-use std::{env::current_exe, fs::create_dir_all, path::Path, process::Command};
+use std::{fs::create_dir_all, path::Path};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
@@ -18,7 +18,7 @@ pub(super) fn generate(
     let module = context.create_module(name);
 
     fd(&constructs, &context, &module);
-    fb(builder, &constructs, &context, &module);
+    fb(builder, &constructs, &context, &module, target);
 
     let (architecture, os) = target.split_once('-').unwrap();
 

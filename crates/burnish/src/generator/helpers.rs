@@ -8,17 +8,22 @@ fn expression<'ctx>(
     builder: &Builder<'ctx>,
     map: &mut HashMap<&String, BasicValueEnum<'ctx>>,
     module: &Module<'ctx>,
+    target: &str,
     this: &Expression,
     r#type: BasicTypeEnum<'ctx>
 ) -> BasicValueEnum<'ctx> {
     match this {
         Expression::Binary { left, right, operation } => match operation {
-            Operation::Add => builder.build_int_add(expression(builder, map, module, left, r#type).into_int_value(), expression(builder, map, module, right, r#type).into_int_value(), "").unwrap().into()
+            Operation::Add => builder.build_int_add(expression(builder, map, module, target, left, r#type).into_int_value(), expression(builder, map, module, target, right, r#type).into_int_value(), "").unwrap().into()
         },
         Expression::Call { arguments, name } => {
+            if cfg!(feature = "intrinsics") && let Some(name) = name.strip_prefix("intrinsics::") {
+                return intrinsic(arguments, builder, map, module, name, target, r#type);
+            }
+
             let function = module.get_function(name).unwrap();
             
-            let arguments: Vec<BasicMetadataValueEnum<'_>> = arguments.iter().zip(function.get_type().get_param_types()).map(|(argument, r#type)| expression(builder, map, module, argument, r#type.try_into().unwrap()).into()).collect();
+            let arguments: Vec<BasicMetadataValueEnum<'_>> = arguments.iter().zip(function.get_type().get_param_types()).map(|(argument, r#type)| expression(builder, map, module, target, argument, r#type.try_into().unwrap()).into()).collect();
             
             builder.build_call(function, &arguments, "").unwrap().try_as_basic_value().unwrap_basic()
         },
@@ -32,7 +37,8 @@ pub(super) fn fb<'ctx>(
     builder: Builder<'ctx>,
     constructs: &Vec<Construct>,
     context: &'ctx Context,
-    module: &Module<'ctx>
+    module: &Module<'ctx>,
+    target: &str
 ) {
     for construct in constructs.iter().filter(|construct| matches!(construct, Construct::Function { .. })) {
         match construct {
@@ -54,13 +60,13 @@ pub(super) fn fb<'ctx>(
                                 Some(value) => {
                                     let r#type = function.get_type().get_return_type().unwrap();
                                     
-                                    builder.build_return(Some(&expression(&builder, &mut map, module, value, r#type))).unwrap()
+                                    builder.build_return(Some(&expression(&builder, &mut map, module, target, value, r#type))).unwrap()
                                 },
                                 None => builder.build_return(None).unwrap()
                             };
                         },
                         Construct::Variable { name, r#type: tn, value, .. } => {
-                            let value = expression(&builder, &mut map, module, value, r#type(context, tn.as_ref().unwrap()));
+                            let value = expression(&builder, &mut map, module, target, value, r#type(context, tn.as_ref().unwrap()));
                             
                             map.insert(name, value);
                         },
@@ -93,6 +99,38 @@ pub(super) fn fd<'ctx>(
             _ => unreachable!()
         }
     }
+}
+
+fn intrinsic<'ctx>(
+    arguments: &Vec<Expression>,
+    builder: &Builder<'ctx>,
+    map: &mut HashMap<&String, BasicValueEnum<'ctx>>,
+    module: &Module<'ctx>,
+    name: &str,
+    target: &str,
+    r#type: BasicTypeEnum<'ctx>
+) -> BasicValueEnum<'ctx> {
+    let context = module.get_context();
+
+    match name {
+        "exit" => match target {
+            "x86_64-linux" => {
+                let code = expression(builder, map, module, target, &arguments[0], context.i32_type().into()).into_int_value();
+                let code = builder.build_int_s_extend(code, context.i64_type(), "").unwrap();
+                
+                let ty = context.void_type().fn_type(&[context.i64_type().into(), context.i64_type().into()], false);
+                let asm = context.create_inline_asm(ty, "syscall".to_string(), "{rax},{rdi},~{rcx},~{r11},~{memory}".to_string(), true, false, None, false);
+                
+                builder.build_indirect_call(ty, asm, &[context.i64_type().const_int(231, false).into(), code.into()], "").unwrap();
+                builder.build_unreachable().unwrap();
+            }
+            _ => todo!("{} intrinsic not yet supported on {}", name, target)
+        }
+        _ => panic!("{} is not an intrinsic", name)
+    }
+    
+    // Nothing reads this
+    r#type.const_zero()
 }
 
 pub(super) fn link(
