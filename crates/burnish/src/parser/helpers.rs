@@ -1,6 +1,6 @@
 use std::{iter::Peekable, path::Path, vec::IntoIter};
 
-use crate::{Error, lex, lexer::{Delimiter, Spacing, Token}, parser::{Construct, Declaration, Expression, Field, Operation, parse}};
+use crate::{Error, lex, lexer::{Delimiter, Spacing, Token}, parser::{Construct, Expression, Field, Mutability, Operation, parse}};
 
 pub(super) fn arguments(tokens: Vec<Token>) -> Vec<Expression> {
     let mut tokens = tokens.into_iter().peekable();
@@ -26,9 +26,9 @@ pub(super) fn body(tokens: Vec<Token>) -> Vec<Construct> {
     while tokens.peek().is_some() {
         let statement = match tokens.peek() {
             Some(Token::Ident { content, .. }) => match content.as_str() {
-                "constant" => variable(Declaration::Constant, &mut tokens),
+                "constant" => variable(Mutability::Constant, &mut tokens),
                 "return" => r#return(&mut tokens),
-                "variable" => variable(Declaration::Variable, &mut tokens),
+                "variable" => variable(Mutability::Variable, &mut tokens),
                 _ => Construct::Expression(expression(&mut tokens)) 
             },
             _ => Construct::Expression(expression(&mut tokens))
@@ -59,9 +59,9 @@ pub(super) fn expression(tokens: &mut Peekable<IntoIter<Token>>) -> Expression {
 }
 
 pub(super) fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
-    let declaration = match ident(tokens).as_str() {
-        "constant" => Declaration::Constant,
-        "variable" => Declaration::Variable,
+    let mutability = match ident(tokens).as_str() {
+        "constant" => Mutability::Constant,
+        "variable" => Mutability::Variable,
         _ => panic!("Expected declaration")
     };
     
@@ -71,7 +71,7 @@ pub(super) fn field(tokens: &mut Peekable<IntoIter<Token>>) -> Field {
     let r#type = ident(tokens);
 
     Field {
-        declaration,
+        mutability,
         name,
         r#type
     }
@@ -239,7 +239,7 @@ pub(super) fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
 }
 
 pub(super) fn variable(
-    declaration: Declaration,
+    mutability: Mutability,
     tokens: &mut Peekable<IntoIter<Token>>
 ) -> Construct {
     tokens.next();
@@ -259,7 +259,7 @@ pub(super) fn variable(
     let value = expression(tokens);
 
     Construct::Variable {
-        declaration,
+        mutability,
         name,
         r#type,
         value

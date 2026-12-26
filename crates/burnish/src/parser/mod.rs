@@ -22,18 +22,12 @@ pub(super) enum Construct {
     },
     Return(Option<Expression>),
     Variable {
-        declaration: Declaration,
+        mutability: Mutability,
         name: String,
         // See `Field`
         r#type: Option<String>,
         value: Expression
     }
-}
-
-#[derive(Debug)]
-pub(super) enum Declaration {
-    Constant,
-    Variable
 }
 
 #[derive(Debug)]
@@ -57,11 +51,17 @@ pub(super) enum Expression {
 // Used for parameters and and eventually structure/enumeration fields
 #[derive(Debug)]
 pub(super) struct Field {
-    declaration: Declaration,
+    mutability: Mutability,
     pub(super) name: String,
     // Another pissy thing about Rust,
     // Zero ambiguity here, still forcing you to type r#type
     pub(super) r#type: String
+}
+
+#[derive(Debug)]
+pub(super) enum Mutability {
+    Constant,
+    Variable
 }
 
 #[derive(Debug)]
