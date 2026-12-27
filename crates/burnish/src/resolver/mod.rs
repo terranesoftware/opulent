@@ -6,7 +6,7 @@ use crate::parser::{Construct, Mutability};
 // note: Type always goes on the *container* not the *value*
 enum Declaration {
     Function {
-        body: Vec<Declaration>,
+        body: Vec<Operation>,
         parameters: Vec<Type>,
         r#return: Type,
         symbol: String
