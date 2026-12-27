@@ -18,14 +18,12 @@ enum Declaration {
 }
 
 enum Operation {
+    // Things like assigning a value to a variable, `break`, or `return`
     Assign {
-        index: usize, // Variable
-        value: Box<Operation>,
+        index: usize,
+        value: Vec<Operation>,
     },
-    Call {
-        arguments: Vec<Operation>,
-        index: usize // Function
-    },
+    // Things like calling a function, `continue`, or using a variable's current value
     Use(usize)
 }
 
