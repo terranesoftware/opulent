@@ -7,7 +7,7 @@ use crate::parser::{Construct, Mutability};
 enum Declaration {
     Function {
         body: Vec<Operation>,
-        parameters: Vec<Type>,
+        parameters: Vec<usize>,
         r#return: Type,
         symbol: String
     },
@@ -17,11 +17,16 @@ enum Declaration {
     }
 }
 
+enum Operand {
+    Literal(String),
+    Use(usize)
+}
+
 enum Operation {
     // Things like assigning a value to a variable, `break`, or `return`
     Assign {
         index: usize,
-        value: Vec<Operation>,
+        value: Operand,
     },
     // Things like calling a function, `continue`, or using a variable's current value
     Use(usize)
