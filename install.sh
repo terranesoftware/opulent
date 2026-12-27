@@ -1,12 +1,12 @@
 set -eu
 
-curl "https://github.com/terranesoftware/opulent/releases/latest/download/x86_64-linux" --create-dirs -fsSL -o "$HOME/.opulent/atelier"
-chmod +x "$HOME/.opulent/atelier"
+curl "https://github.com/terranesoftware/opulent/releases/latest/download/x86_64-linux" --create-dirs -fsSL -o "$HOME/.opulent/binaries/atelier"
+chmod +x "$HOME/.opulent/binaries/atelier"
 
 cat > "$HOME/.opulent/env" << EOF
 case ":$PATH:" in
-    *":$HOME/.opulent:"*) ;;
-    *) export PATH="$HOME/.opulent:$PATH" ;;
+    *":$HOME/.opulent/binaries:"*) ;;
+    *) export PATH="$HOME/.opulent/binaries:$PATH" ;;
 esac
 EOF
 
