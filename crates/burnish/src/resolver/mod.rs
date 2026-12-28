@@ -23,14 +23,11 @@ enum Operand {
     Use(usize)
 }
 
-enum Operation {
-    // Things like assigning a value to a variable, `break`, or `return`
-    Assign {
-        index: usize,
-        value: Operand,
-    },
-    // Things like calling a function, `continue`, or using a variable's current value
-    Use(usize)
+struct Operation {
+    // None if the value is reaped into nothing
+    assignment: Option<usize>,
+    // None if the type is `absent`
+    value: Option<Operand>
 }
 
 enum Type {
