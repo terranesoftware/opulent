@@ -1,19 +1,20 @@
 mod helpers;
-use helpers::flatten;
+use helpers::{flatten, signatures};
 
 use crate::parser::{Construct, Mutability};
 
 // note: Type always goes on the *container* not the *value*
-enum Declaration {
+pub(super) enum Resolved {
+    Field {
+        mutability: Mutability,
+        r#type: Type
+    },
     Function {
         body: Vec<Operation>,
+        export: bool,
         parameters: Vec<usize>,
         r#return: Type,
         symbol: String
-    },
-    Variable {
-        mutability: Mutability,
-        r#type: Type
     }
 }
 
@@ -44,9 +45,11 @@ enum Type {
 pub(super) fn resolve(
     constructs: Vec<Construct>,
     chalice: &str
-) -> Vec<Construct> {
+) -> Vec<Resolved> {
     let mut functions = Vec::new();
     flatten(constructs, &mut functions, chalice);
 
-    functions
+    let (lookup, resolved) = signatures(functions);
+    
+    resolved
 }

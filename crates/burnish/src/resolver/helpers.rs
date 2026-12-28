@@ -1,6 +1,22 @@
-use std::{collections::HashSet, mem::take};
+use std::{collections::{HashMap, HashSet}, mem::take};
 
-use crate::parser::Construct;
+use crate::{parser::{Construct, Field}, resolver::{Resolved, Type}};
+
+fn field(
+    Field { mutability, name, r#type }: Field,
+    locals: &mut HashMap<String, usize>,
+    resolved: &mut Vec<Resolved>
+) -> usize {
+    let index = resolved.len();
+    locals.insert(name, index);
+    
+    resolved.push(Resolved::Field {
+        mutability,
+        r#type: translate(Some(r#type))
+    });
+
+    index
+}
 
 pub(super) fn flatten(
     constructs: Vec<Construct>,
@@ -23,6 +39,36 @@ pub(super) fn flatten(
             _ => ()
         }
     }
+}
+
+pub(super) fn signatures(functions: Vec<Construct>) -> (
+    HashMap<String, (Vec<Construct>, usize, HashMap<String, usize>)>,
+    Vec<Resolved>
+) {
+    let mut lookup = HashMap::new();
+    let mut resolved = Vec::new();
+    
+    for function in functions {
+        match function {
+            Construct::Function { body, export, name: symbol, parameters, r#return } => {
+                let mut locals = HashMap::new();
+                let parameters = parameters.into_iter().map(|parameter| field(parameter, &mut locals, &mut resolved)).collect();
+                
+                lookup.insert(symbol.clone(), (body, resolved.len(), locals));
+                
+                resolved.push(Resolved::Function {
+                    body: Vec::new(),
+                    export,
+                    parameters,
+                    r#return: translate(r#return),
+                    symbol
+                });
+            },
+            _ => unreachable!()
+        }
+    }
+
+    (lookup, resolved)
 }
 
 pub(super) fn translate(r#type: Option<String>) -> Type {
