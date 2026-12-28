@@ -42,9 +42,11 @@ pub(super) fn flatten(
 }
 
 pub(super) fn signatures(functions: Vec<Construct>) -> (
-    HashMap<String, (Vec<Construct>, usize, HashMap<String, usize>)>,
+    Vec<(Vec<Construct>, usize, HashMap<String, usize>)>,
+    HashMap<String, usize>,
     Vec<Resolved>
 ) {
+    let mut iterator = Vec::new();
     let mut lookup = HashMap::new();
     let mut resolved = Vec::new();
     
@@ -54,7 +56,9 @@ pub(super) fn signatures(functions: Vec<Construct>) -> (
                 let mut locals = HashMap::new();
                 let parameters = parameters.into_iter().map(|parameter| field(parameter, &mut locals, &mut resolved)).collect();
                 
-                lookup.insert(symbol.clone(), (body, resolved.len(), locals));
+                let index = resolved.len();
+                iterator.push((body, index, locals));
+                lookup.insert(symbol.clone(), index);
                 
                 resolved.push(Resolved::Function {
                     body: Vec::new(),
@@ -68,7 +72,7 @@ pub(super) fn signatures(functions: Vec<Construct>) -> (
         }
     }
 
-    (lookup, resolved)
+    (iterator, lookup, resolved)
 }
 
 pub(super) fn translate(r#type: Option<String>) -> Type {
