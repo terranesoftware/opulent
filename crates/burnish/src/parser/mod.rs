@@ -22,10 +22,7 @@ pub(super) enum Construct {
     },
     Return(Option<Expression>),
     Variable {
-        mutability: Mutability,
-        name: String,
-        // See `Field`
-        r#type: Option<String>,
+        field: Field,
         value: Expression
     }
 }

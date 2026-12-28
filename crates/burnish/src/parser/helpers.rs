@@ -245,13 +245,10 @@ pub(super) fn variable(
     tokens.next();
     let name = ident(tokens);
 
-    let r#type = match tokens.peek() {
-        Some(Token::Punct { char: ':', .. }) => {
-            punct(':', Spacing::Alone, tokens);
+    let r#type = {
+        punct(':', Spacing::Alone, tokens);
 
-            Some(ident(tokens))
-        },
-        _ => None
+        ident(tokens)
     };
 
     punct('=', Spacing::Alone, tokens);
@@ -259,9 +256,11 @@ pub(super) fn variable(
     let value = expression(tokens);
 
     Construct::Variable {
-        mutability,
-        name,
-        r#type,
+        field: Field {
+            mutability,
+            name,
+            r#type
+        },
         value
     }
 }
