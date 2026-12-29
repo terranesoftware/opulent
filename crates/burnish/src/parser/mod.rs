@@ -20,7 +20,7 @@ pub(super) enum Construct {
         body: Vec<Construct>,
         name: String
     },
-    Return(Option<Expression>),
+    Return(Expression),
     Variable {
         field: Field,
         value: Expression
@@ -45,10 +45,9 @@ pub(super) enum Expression {
     Name(String),
 }
 
-// Used for parameters and and eventually structure/enumeration fields
 #[derive(Debug)]
 pub(super) struct Field {
-    mutability: Mutability,
+    pub(super) mutability: Mutability,
     pub(super) name: String,
     // Another pissy thing about Rust,
     // Zero ambiguity here, still forcing you to type r#type

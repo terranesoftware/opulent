@@ -230,12 +230,8 @@ pub(super) fn punct(
 
 pub(super) fn r#return(tokens: &mut Peekable<IntoIter<Token>>) -> Construct {
     tokens.next();
-    let value = match tokens.peek() {
-        Some(Token::Punct { char: ';', .. }) => None,
-        _ => Some(expression(tokens))
-    };
 
-    Construct::Return(value)
+    Construct::Return(expression(tokens))
 }
 
 pub(super) fn variable(
