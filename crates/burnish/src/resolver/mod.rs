@@ -1,7 +1,7 @@
 mod helpers;
 use helpers::{flatten, signatures};
 
-use crate::parser::{Construct, Mutability};
+use crate::{parser::{Construct, Mutability}, resolver::helpers::bodies};
 
 // note: Type always goes on the *container* not the *value*
 pub(super) enum Resolved {
@@ -19,8 +19,13 @@ pub(super) enum Resolved {
 }
 
 enum Operand {
+    Function {
+        // Again, None if the type is `absent`
+        arguments: Vec<Option<Operand>>,
+        index: usize
+    },
     Literal(String),
-    Use(usize)
+    Variable(usize)
 }
 
 struct Operation {
@@ -46,7 +51,8 @@ pub(super) fn resolve(
     let mut functions = Vec::new();
     flatten(constructs, &mut functions, chalice);
 
-    let (lookup, resolved) = signatures(functions);
+    let (iterator, lookup, mut resolved) = signatures(functions);
+    bodies(iterator, lookup, &mut resolved);
     
     resolved
 }

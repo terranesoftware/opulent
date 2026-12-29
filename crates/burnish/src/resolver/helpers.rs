@@ -1,6 +1,80 @@
 use std::{collections::{HashMap, HashSet}, mem::take};
 
-use crate::{parser::{Construct, Field}, resolver::{Resolved, Type}};
+use crate::{parser::{self, Construct, Expression, Field}, resolver::{Operand, Operation, Resolved, Type}};
+
+pub(super) fn bodies(
+    functions: Vec<(Vec<Construct>, usize, HashMap<String, usize>)>,
+    lookup: HashMap<String, usize>,
+    resolved: &mut Vec<Resolved>
+) {
+    
+    for (ob, index, mut locals) in functions {
+        let mut operations = Vec::new();
+
+        for construct in ob {
+            match construct {
+                Construct::Expression(this) => operations.push(Operation {
+                    assignment: None,
+                    value: expression(&locals, &lookup, this)
+                }),
+                Construct::Return(value) => operations.push(Operation {
+                    assignment: Some(index),
+                    value: expression(&locals, &lookup, value)
+                }),
+                Construct::Variable { field: Field { mutability, name, r#type }, value } => {
+                    let index = resolved.len();
+                    resolved.push(Resolved::Field {
+                        mutability,
+                        r#type: translate(Some(r#type))
+                    });
+                    
+                    operations.push(Operation {
+                        assignment: Some(index),
+                        value: expression(&locals, &lookup, value)
+                    });
+                    locals.insert(name, index);
+                },
+                _ => unreachable!()
+            }
+        }
+        
+        match &mut resolved[index] {
+            Resolved::Function { body, .. } => *body = operations,
+            _ => unreachable!()
+        }
+    }
+}
+
+fn expression(
+    locals: &HashMap<String, usize>,
+    lookup: &HashMap<String, usize>,
+    this: Expression
+) -> Option<Operand> {
+    match this {
+        Expression::Binary { left, operation, right } => match operation {
+            parser::Operation::Add => expression(locals, lookup, Expression::Call {
+                arguments: vec![*left, *right],
+                name: "core::operations::add".to_string()
+            })
+        },
+        Expression::Call { arguments, name } => {
+            let index = match lookup.get(&name) {
+                Some(&index) => index,
+                None => panic!("{} is not declared", name)
+            };
+            
+            Some(Operand::Function {
+                arguments: arguments.into_iter().map(|argument| expression(locals, lookup, argument)).collect(),
+                index
+            })
+        },
+        Expression::Literal(literal) => Some(Operand::Literal(literal)),
+        Expression::Name(name) => match locals.get(&name) {
+            Some(&index) => Some(Operand::Variable(index)),
+            None => panic!("{} is not declared", name)
+        }
+    }
+}
 
 fn field(
     Field { mutability, name, r#type }: Field,
@@ -93,6 +167,9 @@ pub(super) fn translate(r#type: Option<String>) -> Type {
                 
                 Type::Signed(bits)
             }
+        }
+        else if r#type == "absent" {
+            Type::Absent
         }
         else {
             panic!("{} is not a type", r#type);
