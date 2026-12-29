@@ -39,7 +39,7 @@ pub fn burnish(
     let tokens = lex(Path::new("source/main.op").to_path_buf())?;
     let unresolved = parse(Path::new("source"), tokens)?;
     let resolved = resolve(unresolved, name);
-    generate(resolved, name, target);
+    generate(name, resolved, target);
 
     Ok(())
 }

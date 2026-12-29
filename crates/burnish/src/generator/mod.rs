@@ -1,15 +1,15 @@
 mod helpers;
-use helpers::{fb, fd};
+use helpers::{fb, fd, link};
 
 use std::{fs::create_dir_all, path::Path};
 
 use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType, InitializationConfig, RelocMode, Target, TargetMachine, TargetTriple}};
 
-use crate::{generator::helpers::link, parser::Construct};
+use crate::resolver::Resolved;
 
 pub(super) fn generate(
-    constructs: Vec<Construct>,
     name: &str,
+    resolved: Vec<Resolved>,
     target: &str
 ) {
     let context = Context::create();
@@ -17,8 +17,8 @@ pub(super) fn generate(
     let builder = context.create_builder();
     let module = context.create_module(name);
 
-    fd(&constructs, &context, &module);
-    fb(builder, &constructs, &context, &module, target);
+    fd(&context, &module, &resolved);
+    fb(builder, &context, &module, resolved, target);
 
     let (architecture, os) = target.split_once('-').unwrap();
 
