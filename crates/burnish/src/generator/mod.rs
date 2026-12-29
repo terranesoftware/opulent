@@ -1,5 +1,5 @@
 mod helpers;
-use helpers::{fb, fd, link};
+use helpers::{functions, link};
 
 use std::{fs::create_dir_all, path::Path};
 
@@ -16,9 +16,8 @@ pub(super) fn generate(
     
     let builder = context.create_builder();
     let module = context.create_module(name);
-
-    fd(&context, &module, &resolved);
-    fb(builder, &context, &module, resolved, target);
+    
+    functions(builder, &context, &module, resolved, target);
 
     let (architecture, os) = target.split_once('-').unwrap();
 
