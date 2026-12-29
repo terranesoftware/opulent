@@ -10,7 +10,8 @@ pub(super) fn bodies(
     
     for (ob, index, mut locals) in functions {
         let mut operations = Vec::new();
-
+        let mut variables = Vec::new();
+        
         for construct in ob {
             match construct {
                 Construct::Expression(this) => operations.push(Operation {
@@ -32,14 +33,19 @@ pub(super) fn bodies(
                         assignment: Some(index),
                         value: expression(&locals, &lookup, value)
                     });
+
                     locals.insert(name, index);
+                    variables.push(index);
                 },
                 _ => unreachable!()
             }
         }
         
         match &mut resolved[index] {
-            Resolved::Function { body, .. } => *body = operations,
+            Resolved::Function { body, locals, .. } => {
+                *body = operations;
+                *locals = variables;
+            },
             _ => unreachable!()
         }
     }
@@ -137,6 +143,7 @@ pub(super) fn signatures(functions: Vec<Construct>) -> (
                 resolved.push(Resolved::Function {
                     body: Vec::new(),
                     export,
+                    locals: Vec::new(),
                     parameters,
                     r#return: translate(r#return),
                     symbol

@@ -12,6 +12,7 @@ pub(super) enum Resolved {
     Function {
         body: Vec<Operation>,
         export: bool,
+        locals: Vec<usize>,
         parameters: Vec<usize>,
         r#return: Type,
         symbol: String
