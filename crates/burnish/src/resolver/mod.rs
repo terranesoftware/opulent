@@ -28,14 +28,14 @@ enum Operand {
     Variable(usize)
 }
 
-struct Operation {
+pub(super) struct Operation {
     // None if the value is reaped into nothing
     assignment: Option<usize>,
     // None if the type is `absent`
     value: Option<Operand>
 }
 
-enum Type {
+pub(super) enum Type {
     Absent,
     // Never,
     // Pointer(Box<Type>),
