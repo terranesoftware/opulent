@@ -29,7 +29,7 @@ pub(crate) fn functions<'ctx>(
 ) {
     declarations(context, module, &resolved);
     let bindings = allocations(&builder, context, module, &resolved);
-    bodies(bindings, builder, context, resolved);
+    bodies(bindings, builder, context, module, resolved);
 }
 
 fn jump<'ctx>(
