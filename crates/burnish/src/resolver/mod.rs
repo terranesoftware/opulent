@@ -25,6 +25,7 @@ pub(super) enum Operand {
         index: usize
     },
     Literal(String),
+    // Primitive(Primitive),
     Variable(usize)
 }
 
@@ -33,6 +34,11 @@ pub(super) struct Operation {
     pub(super) assignment: Option<usize>,
     pub(super) value: Operand
 }
+
+/* pub(super) enum Primitive {
+    Absent,
+    String
+} */
 
 pub(super) enum Type {
     Absent,
