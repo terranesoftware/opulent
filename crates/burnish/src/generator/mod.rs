@@ -17,7 +17,7 @@ pub(super) fn generate(
     let builder = context.create_builder();
     let module = context.create_module(name);
     
-    functions(builder, &context, &module, resolved, target);
+    functions(builder, &context, &module, resolved);
 
     let (architecture, os) = target.split_once('-').unwrap();
 
