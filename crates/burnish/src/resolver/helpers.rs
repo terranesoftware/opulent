@@ -55,7 +55,7 @@ fn expression(
     locals: &HashMap<String, usize>,
     lookup: &HashMap<String, usize>,
     this: Expression
-) -> Option<Operand> {
+) -> Operand {
     match this {
         Expression::Binary { left, operation, right } => match operation {
             parser::Operation::Add => expression(locals, lookup, Expression::Call {
@@ -69,14 +69,14 @@ fn expression(
                 None => panic!("{} is not declared", name)
             };
             
-            Some(Operand::Function {
+            Operand::Function {
                 arguments: arguments.into_iter().map(|argument| expression(locals, lookup, argument)).collect(),
                 index
-            })
+            }
         },
-        Expression::Literal(literal) => Some(Operand::Literal(literal)),
+        Expression::Literal(literal) => Operand::Literal(literal),
         Expression::Name(name) => match locals.get(&name) {
-            Some(&index) => Some(Operand::Variable(index)),
+            Some(&index) => Operand::Variable(index),
             None => panic!("{} is not declared", name)
         }
     }

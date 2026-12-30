@@ -21,8 +21,7 @@ pub(super) enum Resolved {
 
 pub(super) enum Operand {
     Function {
-        // Again, None if the type is `absent`
-        arguments: Vec<Option<Operand>>,
+        arguments: Vec<Operand>,
         index: usize
     },
     Literal(String),
@@ -32,8 +31,7 @@ pub(super) enum Operand {
 pub(super) struct Operation {
     // None if the value is reaped into nothing
     pub(super) assignment: Option<usize>,
-    // None if the type is `absent`
-    pub(super) value: Option<Operand>
+    pub(super) value: Operand
 }
 
 pub(super) enum Type {
