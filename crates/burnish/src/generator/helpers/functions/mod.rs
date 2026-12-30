@@ -9,7 +9,7 @@ use declarations::declarations;
 
 use std::num::NonZeroU32;
 
-use inkwell::{builder::Builder, context::Context, module::Module, types::{BasicType, BasicTypeEnum}, values::{BasicValueEnum, PointerValue}};
+use inkwell::{builder::Builder, context::Context, module::Module, types::{BasicType, BasicTypeEnum}, values::{BasicValueEnum, FunctionValue, PointerValue}};
 
 use crate::resolver::{Resolved, Type};
 
@@ -29,7 +29,19 @@ pub(crate) fn functions<'ctx>(
 ) {
     declarations(context, module, &resolved);
     let bindings = allocations(&builder, context, module, &resolved);
-    bodies(bindings, resolved);
+    bodies(bindings, builder, context, resolved);
+}
+
+fn jump<'ctx>(
+    builder: &Builder<'ctx>,
+    module: &Module<'ctx>,
+    symbol: &String
+) -> FunctionValue<'ctx> {
+    let function = module.get_function(symbol).unwrap();
+    let block = function.get_first_basic_block().unwrap();
+    builder.position_at_end(block);
+
+    function
 }
 
 fn r#type<'ctx>(

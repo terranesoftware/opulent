@@ -2,7 +2,7 @@ use std::{collections::HashMap, iter::Enumerate};
 
 use inkwell::{builder::Builder, context::Context, module::Module, values::FunctionValue};
 
-use crate::{generator::helpers::functions::{Binding, r#type}, parser::Mutability, resolver::Resolved};
+use crate::{generator::helpers::functions::{Binding, jump, r#type}, parser::Mutability, resolver::Resolved};
 
 pub(super) fn allocations<'ctx>(
     builder: &Builder<'ctx>,
@@ -15,9 +15,7 @@ pub(super) fn allocations<'ctx>(
     for item in resolved {
         match item {
             Resolved::Function { locals: lt, parameters: pt, symbol, .. } => {
-                let function = module.get_function(symbol).unwrap();
-                let block = function.get_first_basic_block().unwrap();
-                builder.position_at_end(block);
+                let function = jump(builder, module, symbol);
                 
                 let pt = pt.iter().map(|index| (*index, &resolved[*index])).enumerate();
                 parameters(&mut bindings, builder, context, function, pt);
