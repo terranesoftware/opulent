@@ -1,5 +1,5 @@
 mod error;
-use std::{env::set_current_dir, fs::read_to_string, path::{Path, PathBuf}};
+use std::{env::{current_dir, set_current_dir}, fs::read_to_string, path::{Path, PathBuf}};
 
 pub use error::Error;
 
@@ -24,6 +24,7 @@ pub fn burnish(
     if let Some(path) = path {
         set_current_dir(path)?;
     }
+    let current = current_dir()?;
 
     let file = read_to_string("chalice.toml")?;
     let chalice = from_str::<Table>(&file)?;
@@ -35,6 +36,7 @@ pub fn burnish(
         // Temporary
         let path = value.as_table().unwrap().get("path").unwrap().as_str().unwrap();
         burnish(Some(PathBuf::from(path)), target)?;
+        set_current_dir(&current)?;
     }
 
     let tokens = match r#type {
