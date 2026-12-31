@@ -1,6 +1,6 @@
 module add;
 
-function main() -> signed32 {
+function main() -> unsigned32 {
     constant result: signed32 = code::add::add(5, 6);
 
     return result;
