@@ -1,8 +1,8 @@
 use std::collections::{HashMap, hash_map::Entry};
 
-use inkwell::{builder::Builder, context::Context, module::Module, values::BasicValue};
+use inkwell::{builder::Builder, context::Context, module::Module, types::StringRadix, values::{BasicMetadataValueEnum, BasicValue, BasicValueEnum}};
 
-use crate::{generator::helpers::functions::{Binding, jump}, resolver::{Operation, Resolved}};
+use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{Operand, Operation, Resolved, Type}};
 
 pub(super) fn bodies<'ctx>(
     mut bindings: HashMap<usize, Binding<'ctx>>,
@@ -11,16 +11,15 @@ pub(super) fn bodies<'ctx>(
     module: &Module<'ctx>,
     resolved: Vec<Resolved>
 ) {
-    for (index, item) in resolved.into_iter().enumerate() {
+    for (index, item) in resolved.iter().enumerate() {
         match item {
             Resolved::Function { body, symbol, .. } => {
-                jump(&builder, module, &symbol);
+                jump(&builder, module, symbol);
                 
                 for Operation { assignment, value } in body {
-                    if let Some(assignee) = assignment {
-                        // Placeholder
-                        let value = context.const_struct(&[], false).as_basic_value_enum();
+                    let value = operand(&bindings, &builder, context, module, &resolved, value);
 
+                    if let Some(assignee) = *assignment {
                         if assignee == index {
                             builder.build_return(Some(&value)).unwrap();
                         }
@@ -38,6 +37,32 @@ pub(super) fn bodies<'ctx>(
                 }
             }
             _ => ()
+        }
+    }
+}
+
+fn operand<'ctx>(
+    bindings: &HashMap<usize, Binding<'ctx>>,
+    builder: &Builder<'ctx>,
+    context: &'ctx Context,
+    module: &Module<'ctx>,
+    resolved: &Vec<Resolved>,
+    this: &Operand
+) -> BasicValueEnum<'ctx> {
+    match this {
+        Operand::Function { arguments, index } => {
+            let Resolved::Function { symbol, .. } = &resolved[*index] else {
+                unreachable!()
+            };
+
+            let arguments: Vec<BasicMetadataValueEnum<'ctx>> = arguments.iter().map(|argument| operand(bindings, builder, context, module, resolved, argument).into()).collect();
+
+            builder.build_call(module.get_function(symbol).unwrap(), &arguments, "").unwrap().try_as_basic_value().basic().unwrap()
+        },
+        Operand::Literal { r#type: numeric, value } => r#type(context, &Type::Numeric(*numeric)).into_int_type().const_int_from_string(value, StringRadix::Decimal).unwrap().as_basic_value_enum(),
+        Operand::Variable(index) => match bindings.get(index).unwrap() {
+            Binding::Constant(value) => *value,
+            Binding::Variable { pointer, r#type } => builder.build_load(*r#type, *pointer, "").unwrap()
         }
     }
 }
