@@ -3,6 +3,36 @@ use helpers::{flatten, signatures};
 
 use crate::{parser::{Construct, Mutability}, resolver::helpers::bodies};
 
+#[derive(Clone, Copy)]
+pub(super) enum Numeric {
+    Signed(u32),
+    Unsigned(u32)
+}
+
+pub(super) enum Operand {
+    Function {
+        arguments: Vec<Operand>,
+        index: usize
+    },
+    Literal {
+        r#type: Numeric,
+        value: String
+    },
+    // Primitive(Primitive),
+    Variable(usize)
+}
+
+pub(super) struct Operation {
+    // None if the value is reaped into nothing
+    pub(super) assignment: Option<usize>,
+    pub(super) value: Operand
+}
+
+/* pub(super) enum Primitive {
+    Absent,
+    String(String)
+} */
+
 // note: Type always goes on the *container* not the *value*
 pub(super) enum Resolved {
     Field {
@@ -19,34 +49,13 @@ pub(super) enum Resolved {
     }
 }
 
-pub(super) enum Operand {
-    Function {
-        arguments: Vec<Operand>,
-        index: usize
-    },
-    Literal(String),
-    // Primitive(Primitive),
-    Variable(usize)
-}
-
-pub(super) struct Operation {
-    // None if the value is reaped into nothing
-    pub(super) assignment: Option<usize>,
-    pub(super) value: Operand
-}
-
-/* pub(super) enum Primitive {
-    Absent,
-    String
-} */
-
 pub(super) enum Type {
     Absent,
     // Never,
+    Numeric(Numeric),
     // Pointer(Box<Type>),
-    Signed(u32),
-    // Sum(Vec<Type>),
-    // Unsigned(u32)
+    // String,
+    // Sum(Vec<Type>)
 }
 
 pub(super) fn resolve(

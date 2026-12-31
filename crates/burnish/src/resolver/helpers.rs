@@ -1,6 +1,6 @@
 use std::{collections::{HashMap, HashSet}, mem::take};
 
-use crate::{parser::{self, Construct, Expression, Field}, resolver::{Operand, Operation, Resolved, Type}};
+use crate::{parser::{self, Construct, Expression, Field}, resolver::{Numeric, Operand, Operation, Resolved, Type}};
 
 pub(super) fn bodies(
     functions: Vec<(Vec<Construct>, usize, HashMap<String, usize>)>,
@@ -16,22 +16,29 @@ pub(super) fn bodies(
             match construct {
                 Construct::Expression(this) => operations.push(Operation {
                     assignment: None,
-                    value: expression(&locals, &lookup, this)
+                    value: expression(None, &locals, &lookup, resolved, this)
                 }),
-                Construct::Return(value) => operations.push(Operation {
-                    assignment: Some(index),
-                    value: expression(&locals, &lookup, value)
-                }),
-                Construct::Variable { field: Field { mutability, name, r#type }, value } => {
-                    let index = resolved.len();
-                    resolved.push(Resolved::Field {
-                        mutability,
-                        r#type: translate(Some(r#type))
-                    });
+                Construct::Return(value) => {
+                    let Resolved::Function { r#return, .. } = &resolved[index] else {
+                        unreachable!()
+                    };
                     
                     operations.push(Operation {
                         assignment: Some(index),
-                        value: expression(&locals, &lookup, value)
+                        value: expression(Some(r#return), &locals, &lookup, resolved, value)
+                    })
+                },
+                Construct::Variable { field: Field { mutability, name, r#type }, value } => {
+                    let index = resolved.len();
+                    let r#type = translate(Some(r#type));
+                    
+                    operations.push(Operation {
+                        assignment: Some(index),
+                        value: expression(Some(&r#type), &locals, &lookup, resolved, value)
+                    });
+                    resolved.push(Resolved::Field {
+                        mutability,
+                        r#type
                     });
 
                     locals.insert(name, index);
@@ -52,13 +59,15 @@ pub(super) fn bodies(
 }
 
 fn expression(
+    expected: Option<&Type>,
     locals: &HashMap<String, usize>,
     lookup: &HashMap<String, usize>,
+    resolved: &Vec<Resolved>,
     this: Expression
 ) -> Operand {
     match this {
         Expression::Binary { left, operation, right } => match operation {
-            parser::Operation::Add => expression(locals, lookup, Expression::Call {
+            parser::Operation::Add => expression(expected, locals, lookup, resolved, Expression::Call {
                 arguments: vec![*left, *right],
                 name: "core::operations::add".to_string()
             })
@@ -68,13 +77,36 @@ fn expression(
                 Some(&index) => index,
                 None => panic!("{} is not declared", name)
             };
+
+            let Resolved::Function { parameters, .. } = &resolved[index] else {
+                unreachable!();
+            };
+
+            let al = arguments.len();
+            let pl = parameters.len();
+            assert_eq!(al, pl, "Function takes has {} parameters but {} arguments were supplied", pl, al);
             
             Operand::Function {
-                arguments: arguments.into_iter().map(|argument| expression(locals, lookup, argument)).collect(),
+                arguments: arguments.into_iter().zip(parameters).map(|(argument, parameter)| {
+                    let Resolved::Field { r#type, .. } = &resolved[*parameter] else {
+                        unreachable!();
+                    };
+                    
+                    expression(Some(r#type), locals, lookup, resolved, argument)
+                }).collect(),
                 index
             }
         },
-        Expression::Literal(literal) => Operand::Literal(literal),
+        Expression::Literal(value) => Operand::Literal {
+            r#type: match expected {
+                Some(r#type) => match r#type {
+                    Type::Numeric(numeric) => *numeric,
+                    _ => panic!("Expected a numeric type")
+                },
+                None => panic!("Ambiguous numeric literal")
+            },
+            value
+        },
         Expression::Name(name) => match locals.get(&name) {
             Some(&index) => Operand::Variable(index),
             None => panic!("{} is not declared", name)
@@ -158,29 +190,35 @@ pub(super) fn signatures(functions: Vec<Construct>) -> (
 
 pub(super) fn translate(r#type: Option<String>) -> Type {
     match r#type {
-        Some(r#type) => if let Some(bits) = r#type.strip_prefix("signed") {
-            if bits.is_empty() {
-                // Platform pointer size, `signed`, hardcoded right now
-                Type::Signed(64)
+        Some(r#type) => match r#type.as_str() {
+            "absent" => Type::Absent,
+            _ => if let Some(bits) = r#type.strip_prefix("signed") {
+                Type::Numeric(Numeric::Signed(validate(bits)))
+            }
+            else if let Some(bits) = r#type.strip_prefix("unsigned") {
+                Type::Numeric(Numeric::Unsigned(validate(bits)))
             }
             else {
-                let bits: u32 = bits.parse().expect("signed must be suffixed with digits");
-                if bits == 0 {
-                    panic!("Cannot have an integer width of 0 bits");
-                }
-                else if bits > 8388608 {
-                    panic!("LLVM only supports an integer bit width of up to 8388608");
-                }
-                
-                Type::Signed(bits)
+                panic!("{} is not a type", r#type);
             }
-        }
-        else if r#type == "absent" {
-            Type::Absent
-        }
-        else {
-            panic!("{} is not a type", r#type);
         },
         None => Type::Absent
+    }
+}
+
+fn validate(bits: &str) -> u32 {
+    if bits.is_empty() {
+        usize::BITS
+    }
+    else {
+        let bits: u32 = bits.parse().expect("signed/unsigned must be suffixed with digits");
+        if bits == 0 {
+            panic!("Cannot have an integer width of 0 bits");
+        }
+        else if bits > 8388608 {
+            panic!("LLVM only supports an integer bit width of up to 8388608");
+        }
+
+        bits
     }
 }

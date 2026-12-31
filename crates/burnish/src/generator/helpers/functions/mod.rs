@@ -11,7 +11,7 @@ use std::num::NonZeroU32;
 
 use inkwell::{builder::Builder, context::Context, module::Module, types::{BasicType, BasicTypeEnum}, values::{BasicValueEnum, FunctionValue, PointerValue}};
 
-use crate::resolver::{Resolved, Type};
+use crate::resolver::{Numeric, Resolved, Type};
 
 enum Binding<'ctx> {
     Constant(BasicValueEnum<'ctx>),
@@ -51,6 +51,10 @@ fn r#type<'ctx>(
     match this {
         // Inkwell handles all the generation, so this is actually cleaner than using `void`
         Type::Absent => context.struct_type(&[], false).as_basic_type_enum(),
-        Type::Signed(bits) => context.custom_width_int_type(unsafe { NonZeroU32::new_unchecked(*bits) }).unwrap().as_basic_type_enum()
+        Type::Numeric(numeric) => match numeric {
+            Numeric::Signed(bits) | Numeric::Unsigned(bits) => context.custom_width_int_type(unsafe {
+                NonZeroU32::new_unchecked(*bits)
+            }).unwrap().as_basic_type_enum()
+        }
     }
 }
