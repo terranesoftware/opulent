@@ -1,5 +1,5 @@
 mod helpers;
-use helpers::{functions, link};
+use helpers::{entry, functions, link};
 
 use std::{fs::create_dir_all, path::Path};
 
@@ -17,9 +17,10 @@ pub(super) fn generate(
     let builder = context.create_builder();
     let module = context.create_module(name);
     
-    functions(builder, &context, &module, resolved);
+    functions(&builder, &context, &module, resolved);
 
     let (architecture, os) = target.split_once('-').unwrap();
+    entry(architecture, builder, &context, &module, name);
 
     let config = InitializationConfig::default();
     match architecture {
@@ -40,5 +41,5 @@ pub(super) fn generate(
     create_dir_all("target").unwrap();
     machine.write_to_file(&module, FileType::Object, Path::new("target/main.obj")).unwrap();
 
-    link(name, os);
+    link(os);
 }

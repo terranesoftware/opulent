@@ -1,24 +1,19 @@
 use std::{env::current_exe, process::Command};
 
-pub(crate) fn link(
-    name: &str,
-    os: &str
-) {
-    let main = format!("{}::main", name);
-    
+pub(crate) fn link(os: &str) {
     let mut command = Command::new(current_exe().unwrap().with_file_name("lld"));
     let status = match os {
         "linux" => command.args([
             "-flavor", "gnu",
             "target/main.obj",
-            "-e", main.as_str(),
+            "-e", "entry",
             "-o", "target/main"
         ]),
         "macos" => todo!("Linking for macos"),
         "windows" => command.args([
             "-flavor", "link",
             "target/main.obj",
-            &format!("/entry:{}", main),
+            "/entry:entry",
             "/nodefaultlib",
             "/out:target/main.exe",
             "/subsystem:console"

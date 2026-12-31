@@ -6,7 +6,7 @@ use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{O
 
 pub(super) fn bodies<'ctx>(
     mut bindings: HashMap<usize, Binding<'ctx>>,
-    builder: Builder<'ctx>,
+    builder: &Builder<'ctx>,
     context: &'ctx Context,
     module: &Module<'ctx>,
     resolved: Vec<Resolved>

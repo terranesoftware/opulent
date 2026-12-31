@@ -22,7 +22,7 @@ enum Binding<'ctx> {
 }
 
 pub(crate) fn functions<'ctx>(
-    builder: Builder<'ctx>,
+    builder: &Builder<'ctx>,
     context: &'ctx Context,
     module: &Module<'ctx>,
     resolved: Vec<Resolved>,
