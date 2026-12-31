@@ -63,15 +63,22 @@ fn main() -> Result<(), Error> {
             let path = current_dir()?;
             let name = path.file_name().unwrap().to_str().unwrap();
             create_dir("source")?;
-            if binary {
+            let r#type = if binary {
                 write("source/main.op", "function main() {\n    \n}")?;
+
+                "binary"
             }
             else if library {
                 // I don't know if I like "root" as a name,
                 // could get it to fit more in with "chalice", but main would have to adjust then too
                 File::create("source/root.op")?;
+
+                "library"
             }
-            write("chalice.toml", format!("name = \"{}\"\nversion = \"0.1.0\"\n\n[dependencies]\n", name))?;
+            else {
+                unreachable!();
+            };
+            write("chalice.toml", format!("name = \"{}\"\ntype = \"{}\"\nversion = \"0.1.0\"\n\n[dependencies]\n", name, r#type))?;
             
             Ok(())
         },
