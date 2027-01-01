@@ -15,38 +15,58 @@ use parser::parse;
 mod resolver;
 use resolver::resolve;
 
-use toml::{Table, from_str};
+use toml::{Table, Value, from_str};
+
+use crate::parser::Construct;
 
 pub fn burnish(
     path: Option<PathBuf>,
     target: &str
 ) -> Result<(), Error> {
-    if let Some(path) = path {
-        set_current_dir(path)?;
-    }
-    let current = current_dir()?;
+    let mut chalices = Vec::new();
+    dependencies(&mut chalices, path.map_or_else(current_dir, Ok)?)?;
+    
+    let (_, name) = chalices.last().unwrap();
+    let name = name.clone();
+    let resolved = resolve(chalices);
+    generate(name, resolved, target);
 
+    Ok(())
+}
+
+fn dependencies(
+    chalices: &mut Vec<(Vec<Construct>, String)>,
+    current: PathBuf
+) -> Result<(), Error> {
+    set_current_dir(&current)?;
+    
     let file = read_to_string("chalice.toml")?;
-    let chalice = from_str::<Table>(&file)?;
-
-    let name = chalice.get("name").expect("Missing a name entry").as_str().unwrap();
-    let r#type = chalice.get("type").expect("Missing a type entry").as_str().unwrap();
-    let dependencies = chalice.get("dependencies").expect("Missing a dependencies table").as_table().unwrap();
-    for (_, value) in dependencies {
+    let mut chalice = from_str::<Table>(&file)?;
+    
+    let Value::Table(dt) = chalice.remove("dependencies").expect("Missing a dependencies table") else {
+        panic!("Expected dependencies to be a table");
+    };
+    for (_, value) in dt {
         // Temporary
         let path = value.as_table().unwrap().get("path").unwrap().as_str().unwrap();
-        burnish(Some(PathBuf::from(path)), target)?;
+        dependencies(chalices, PathBuf::from(path))?;
         set_current_dir(&current)?;
     }
 
-    let tokens = match r#type {
+    let Value::String(name) = chalice.remove("name").expect("Missing a name entry") else {
+        panic!("Expected name to be a String");
+    };
+    let Value::String(r#type) = chalice.remove("type").expect("Missing a type entry") else {
+        panic!("Expected type to be a String");
+    };
+    let tokens = match r#type.as_str() {
         "binary" => lex(Path::new("source/main.op").to_path_buf())?,
         "library" => lex(Path::new("source/root.op").to_path_buf())?,
         _ => panic!("Not a valid chalice type")
     };
-    let unresolved = parse(Path::new("source"), tokens)?;
-    let resolved = resolve(unresolved, name);
-    generate(name, resolved, target);
+    let constructs = parse(Path::new("source"), tokens)?;
+
+    chalices.push((constructs, name));
 
     Ok(())
 }

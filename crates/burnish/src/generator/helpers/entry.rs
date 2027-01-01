@@ -5,7 +5,7 @@ pub(crate) fn entry<'ctx>(
     builder: Builder<'ctx>,
     context: &'ctx Context,
     module: &Module<'ctx>,
-    name: &str
+    name: String
 ) {
     let function = module.add_function("entry", context.void_type().fn_type(&[], false), Some(Linkage::External));
     let block = context.append_basic_block(function, "");

@@ -133,7 +133,7 @@ fn field(
 pub(super) fn flatten(
     constructs: Vec<Construct>,
     functions: &mut Vec<Construct>,
-    prefix: &str
+    prefix: String
 ) {
     let mut names = HashSet::new();
 
@@ -147,7 +147,7 @@ pub(super) fn flatten(
 
                 functions.push(construct);
             },
-            Construct::Module { body, name } => flatten(take(body), functions, &format!("{}::{}", prefix, name)),
+            Construct::Module { body, name } => flatten(take(body), functions, format!("{}::{}", prefix, name)),
             _ => ()
         }
     }

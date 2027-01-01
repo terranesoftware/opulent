@@ -8,14 +8,14 @@ use inkwell::{OptimizationLevel, context::Context, targets::{CodeModel, FileType
 use crate::resolver::Resolved;
 
 pub(super) fn generate(
-    name: &str,
+    name: String,
     resolved: Vec<Resolved>,
     target: &str
 ) {
     let context = Context::create();
     
     let builder = context.create_builder();
-    let module = context.create_module(name);
+    let module = context.create_module(&name);
     
     functions(&builder, &context, &module, resolved);
 

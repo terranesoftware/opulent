@@ -58,12 +58,11 @@ pub(super) enum Type {
     // Sum(Vec<Type>)
 }
 
-pub(super) fn resolve(
-    constructs: Vec<Construct>,
-    chalice: &str
-) -> Vec<Resolved> {
+pub(super) fn resolve(chalices: Vec<(Vec<Construct>, String)>) -> Vec<Resolved> {
     let mut functions = Vec::new();
-    flatten(constructs, &mut functions, chalice);
+    for (constructs, name) in chalices {
+        flatten(constructs, &mut functions, name);
+    }
 
     let (iterator, lookup, mut resolved) = signatures(functions);
     bodies(iterator, lookup, &mut resolved);
