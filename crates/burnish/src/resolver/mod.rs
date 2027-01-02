@@ -21,8 +21,8 @@ pub(super) enum Numeric {
     Unsigned(u32)
 }
 
-enum Operation {
-    Add(Numeric)
+pub(super) enum Operation {
+    Add(Box<(Value, Value)>)
 }
 
 pub(super) enum Primitive {
@@ -31,7 +31,7 @@ pub(super) enum Primitive {
 }
 
 pub(super) enum Process {
-    Exit(u32)
+    Exit(Box<Value>)
 }
 
 // note: Type always goes on the *container* not the *value*
@@ -55,7 +55,6 @@ pub(super) enum Type {
     // Never,
     Numeric(Numeric),
     // Pointer(Box<Type>),
-    // String,
     // Sum(Vec<Type>)
 }
 
