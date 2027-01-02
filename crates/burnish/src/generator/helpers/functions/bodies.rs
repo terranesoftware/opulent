@@ -2,7 +2,7 @@ use std::collections::{HashMap, hash_map::Entry};
 
 use inkwell::{builder::Builder, context::Context, module::Module, types::StringRadix, values::{BasicMetadataValueEnum, BasicValue, BasicValueEnum}};
 
-use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{Operand, Operation, Resolved, Type}};
+use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{Assignment, Resolved, Type, Value}};
 
 pub(super) fn bodies<'ctx>(
     mut bindings: HashMap<usize, Binding<'ctx>>,
@@ -16,10 +16,10 @@ pub(super) fn bodies<'ctx>(
             Resolved::Function { body, symbol, .. } => {
                 jump(&builder, module, symbol);
                 
-                for Operation { assignment, value } in body {
+                for Assignment { assignee, value } in body {
                     let value = operand(&bindings, &builder, context, module, &resolved, value);
 
-                    if let Some(assignee) = *assignment {
+                    if let Some(assignee) = *assignee {
                         if assignee == index {
                             builder.build_return(Some(&value)).unwrap();
                         }
@@ -47,10 +47,10 @@ fn operand<'ctx>(
     context: &'ctx Context,
     module: &Module<'ctx>,
     resolved: &Vec<Resolved>,
-    this: &Operand
+    this: &Value
 ) -> BasicValueEnum<'ctx> {
     match this {
-        Operand::Function { arguments, index } => {
+        Value::Function { arguments, index } => {
             let Resolved::Function { symbol, .. } = &resolved[*index] else {
                 unreachable!()
             };
@@ -59,8 +59,9 @@ fn operand<'ctx>(
 
             builder.build_call(module.get_function(symbol).unwrap(), &arguments, "").unwrap().try_as_basic_value().basic().unwrap()
         },
-        Operand::Literal { r#type: numeric, value } => r#type(context, &Type::Numeric(*numeric)).into_int_type().const_int_from_string(value, StringRadix::Decimal).unwrap().as_basic_value_enum(),
-        Operand::Variable(index) => match bindings.get(index).unwrap() {
+        Value::Intrinsic(_) => todo!(),
+        Value::Literal { r#type: numeric, value } => r#type(context, &Type::Numeric(*numeric)).into_int_type().const_int_from_string(value, StringRadix::Decimal).unwrap().as_basic_value_enum(),
+        Value::Variable(index) => match bindings.get(index).unwrap() {
             Binding::Constant(value) => *value,
             Binding::Variable { pointer, r#type } => builder.build_load(*r#type, *pointer, "").unwrap()
         }

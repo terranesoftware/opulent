@@ -3,35 +3,36 @@ use helpers::{flatten, signatures};
 
 use crate::{parser::{Construct, Mutability}, resolver::helpers::bodies};
 
+pub(super) struct Assignment {
+    // None if the value is reaped into nothing
+    pub(super) assignee: Option<usize>,
+    pub(super) value: Value
+}
+
+pub(super) enum Intrinsic {
+    Operation(Operation),
+    Primitive(Primitive),
+    Process(Process)
+}
+
 #[derive(Clone, Copy)]
 pub(super) enum Numeric {
     Signed(u32),
     Unsigned(u32)
 }
 
-pub(super) enum Operand {
-    Function {
-        arguments: Vec<Operand>,
-        index: usize
-    },
-    Literal {
-        r#type: Numeric,
-        value: String
-    },
-    // Primitive(Primitive),
-    Variable(usize)
+enum Operation {
+    Add(Numeric)
 }
 
-pub(super) struct Operation {
-    // None if the value is reaped into nothing
-    pub(super) assignment: Option<usize>,
-    pub(super) value: Operand
-}
-
-/* pub(super) enum Primitive {
+pub(super) enum Primitive {
     Absent,
     String(String)
-} */
+}
+
+pub(super) enum Process {
+    Exit(u32)
+}
 
 // note: Type always goes on the *container* not the *value*
 pub(super) enum Resolved {
@@ -40,7 +41,7 @@ pub(super) enum Resolved {
         r#type: Type
     },
     Function {
-        body: Vec<Operation>,
+        body: Vec<Assignment>,
         export: bool,
         locals: Vec<usize>,
         parameters: Vec<usize>,
@@ -56,6 +57,19 @@ pub(super) enum Type {
     // Pointer(Box<Type>),
     // String,
     // Sum(Vec<Type>)
+}
+
+pub(super) enum Value {
+    Function {
+        arguments: Vec<Value>,
+        index: usize
+    },
+    Intrinsic(Intrinsic),
+    Literal {
+        r#type: Numeric,
+        value: String
+    },
+    Variable(usize)
 }
 
 pub(super) fn resolve(chalices: Vec<(Vec<Construct>, String)>) -> Vec<Resolved> {

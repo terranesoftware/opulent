@@ -1,6 +1,6 @@
 use std::{collections::{HashMap, HashSet}, mem::take};
 
-use crate::{parser::{self, Construct, Expression, Field}, resolver::{Numeric, Operand, Operation, Resolved, Type}};
+use crate::{parser::{self, Construct, Expression, Field}, resolver::{Assignment, Numeric, Resolved, Type, Value}};
 
 pub(super) fn bodies(
     functions: Vec<(Vec<Construct>, usize, HashMap<String, usize>)>,
@@ -9,13 +9,13 @@ pub(super) fn bodies(
 ) {
     
     for (ob, index, mut locals) in functions {
-        let mut operations = Vec::new();
+        let mut assignments = Vec::new();
         let mut variables = Vec::new();
         
         for construct in ob {
             match construct {
-                Construct::Expression(this) => operations.push(Operation {
-                    assignment: None,
+                Construct::Expression(this) => assignments.push(Assignment {
+                    assignee: None,
                     value: expression(None, &locals, &lookup, resolved, this)
                 }),
                 Construct::Return(value) => {
@@ -23,8 +23,8 @@ pub(super) fn bodies(
                         unreachable!()
                     };
                     
-                    operations.push(Operation {
-                        assignment: Some(index),
+                    assignments.push(Assignment {
+                        assignee: Some(index),
                         value: expression(Some(r#return), &locals, &lookup, resolved, value)
                     })
                 },
@@ -32,8 +32,8 @@ pub(super) fn bodies(
                     let index = resolved.len();
                     let r#type = translate(Some(r#type));
                     
-                    operations.push(Operation {
-                        assignment: Some(index),
+                    assignments.push(Assignment {
+                        assignee: Some(index),
                         value: expression(Some(&r#type), &locals, &lookup, resolved, value)
                     });
                     resolved.push(Resolved::Field {
@@ -50,7 +50,7 @@ pub(super) fn bodies(
         
         match &mut resolved[index] {
             Resolved::Function { body, locals, .. } => {
-                *body = operations;
+                *body = assignments;
                 *locals = variables;
             },
             _ => unreachable!()
@@ -64,15 +64,19 @@ fn expression(
     lookup: &HashMap<String, usize>,
     resolved: &Vec<Resolved>,
     this: Expression
-) -> Operand {
+) -> Value {
     match this {
         Expression::Binary { left, operation, right } => match operation {
             parser::Operation::Add => expression(expected, locals, lookup, resolved, Expression::Call {
                 arguments: vec![*left, *right],
-                name: "core::operations::add".to_string()
+                name: "intrinsics::operations::add".to_string()
             })
         },
         Expression::Call { arguments, name } => {
+            if let Some(path) = name.strip_prefix("intrinsics::") {
+                return intrinsic(path);
+            }
+            
             let index = match lookup.get(&name) {
                 Some(&index) => index,
                 None => panic!("{} is not declared", name)
@@ -86,7 +90,7 @@ fn expression(
             let pl = parameters.len();
             assert_eq!(al, pl, "Function takes has {} parameters but {} arguments were supplied", pl, al);
             
-            Operand::Function {
+            Value::Function {
                 arguments: arguments.into_iter().zip(parameters).map(|(argument, parameter)| {
                     let Resolved::Field { r#type, .. } = &resolved[*parameter] else {
                         unreachable!();
@@ -97,7 +101,7 @@ fn expression(
                 index
             }
         },
-        Expression::Literal(value) => Operand::Literal {
+        Expression::Literal(value) => Value::Literal {
             r#type: match expected {
                 Some(r#type) => match r#type {
                     Type::Numeric(numeric) => *numeric,
@@ -108,7 +112,7 @@ fn expression(
             value
         },
         Expression::Name(name) => match locals.get(&name) {
-            Some(&index) => Operand::Variable(index),
+            Some(&index) => Value::Variable(index),
             None => panic!("{} is not declared", name)
         }
     }
@@ -151,6 +155,10 @@ pub(super) fn flatten(
             _ => ()
         }
     }
+}
+
+fn intrinsic(path: &str) -> Value {
+    todo!()
 }
 
 pub(super) fn signatures(functions: Vec<Construct>) -> (
