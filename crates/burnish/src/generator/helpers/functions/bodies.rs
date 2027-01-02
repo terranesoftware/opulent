@@ -2,7 +2,7 @@ use std::collections::{HashMap, hash_map::Entry};
 
 use inkwell::{builder::Builder, context::Context, module::Module, types::StringRadix, values::{BasicMetadataValueEnum, BasicValue, BasicValueEnum}};
 
-use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{Assignment, Resolved, Type, Value}};
+use crate::{generator::helpers::functions::{Binding, jump, r#type}, resolver::{Assignment, Intrinsic, Operation, Primitive, Process, Resolved, Type, Value}};
 
 pub(super) fn bodies<'ctx>(
     mut bindings: HashMap<usize, Binding<'ctx>>,
@@ -59,7 +59,22 @@ fn operand<'ctx>(
 
             builder.build_call(module.get_function(symbol).unwrap(), &arguments, "").unwrap().try_as_basic_value().basic().unwrap()
         },
-        Value::Intrinsic(_) => todo!(),
+        Value::Intrinsic(intrinsic) => match intrinsic {
+            Intrinsic::Operation(operation) => match operation {
+                Operation::Add(operands) => {
+                    let (a, b) = operands.as_ref();
+                    
+                    todo!()
+                }
+            },
+            Intrinsic::Primitive(primitive) => match primitive {
+                Primitive::Absent => todo!(),
+                Primitive::String(string) => todo!()
+            },
+            Intrinsic::Process(process) => match process {
+                Process::Exit(code) => todo!()
+            }
+        },
         Value::Literal { r#type: numeric, value } => r#type(context, &Type::Numeric(*numeric)).into_int_type().const_int_from_string(value, StringRadix::Decimal).unwrap().as_basic_value_enum(),
         Value::Variable(index) => match bindings.get(index).unwrap() {
             Binding::Constant(value) => *value,
